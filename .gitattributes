@@ -1,0 +1,8 @@
+# These are read byte for byte (hashes, offsets): never convert line ends
+sites/** -text
+assets/** -text
+*.glb binary
+*.webp binary
+*.bin binary
+*.ogg binary
+*.hdr binary

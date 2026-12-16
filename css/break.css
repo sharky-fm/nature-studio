@@ -1,0 +1,23 @@
+/* The strip of breakdance mode (js/move/break-mode.js). Loaded with the mode. One row on a wide screen, two rows of seven on a phone, above the stick. */
+#breakbar { position:absolute; left:50%; bottom:var(--edge-b); transform:translateX(-50%); display:flex; gap:.5rem; align-items:stretch; max-width:calc(100vw - 2 * var(--edge)); padding:.4rem; border-radius:18px; background:rgba(17,23,19,.74); }
+#breakbar .set { display:grid; grid-template-columns:repeat(14, minmax(52px, 74px)); gap:4px; }
+#breakbar button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; min-height:68px; padding:.2rem .1rem .3rem; border:0; border-radius:12px; background:transparent; color:var(--hud-ink); font-size:.72rem; font-weight:600; line-height:1.05; text-align:center; touch-action:manipulation; transition:background .12s; }
+#breakbar button:hover { background:rgba(244,241,232,.1); } #breakbar button:focus-visible { outline:2px solid var(--hud-ink); outline-offset:-2px; }
+#breakbar svg { width:40px; height:40px; margin-bottom:.1rem; }
+#breakbar kbd { position:absolute; left:6px; top:4px; font:600 .62rem/1 system-ui,"Segoe UI",sans-serif; color:var(--hud-dim); background:none; padding:0; }
+#breakbar .power svg, #breakbar .power span { color:#ffc27a; } #breakbar .freeze svg, #breakbar .freeze span { color:#a9d6ff; }
+#breakbar .set button.on { background:var(--go); color:#11190f; } #breakbar .set button.on :is(svg, span, kbd) { color:#11190f; }
+#breakbar .set button.next { box-shadow:inset 0 0 0 2px var(--hud-ink); animation:breaknext .5s ease-in-out infinite alternate; } @keyframes breaknext { to { background:rgba(244,241,232,.22); } }
+#breakbar .set button.mark { box-shadow:inset 0 0 0 2px var(--go); }
+#breakbar .set button[data-q]:not([data-q=''])::after { content:attr(data-q); position:absolute; right:5px; top:3px; min-width:15px; padding:0 3px; border-radius:8px; background:var(--hud-ink); color:#131a15; font-size:.66rem; line-height:15px; }
+#breakbar .extra { display:grid; gap:4px; grid-template-rows:1fr 1fr; } #breakbar .extra button { min-height:32px; min-width:82px; flex-direction:row; justify-content:center; padding:0 .6rem; background:rgba(244,241,232,.1); font-size:.8rem; } #breakbar .extra kbd { position:static; margin-left:.4rem; }
+#breakbar .extra button[aria-pressed=true] { background:var(--hud-ink); color:#131a15; } #breakbar .extra button[aria-pressed=true] kbd { color:#4a554c; }
+.mode-break #pstat .sp, .mode-break #pprompt, .mode-break #pfirst { display:none; }
+html:not(.touch).mode-break #pline { bottom:calc(var(--edge-b) + 6.2rem); }
+.touch #breakbar kbd { display:none; }
+@media (max-width:1180px) { #breakbar .set { grid-template-columns:repeat(7, minmax(46px, 74px)); } #breakbar button { min-height:56px; } #breakbar svg { width:32px; height:32px; } #breakbar button { font-size:.66rem; } #breakbar .extra button { font-size:.76rem; } }
+/* a phone held upright: above the stick and the Jump button, the two extra buttons in a row of their own */
+@media (max-width:760px) and (orientation:portrait) { .touch #breakbar { bottom:calc(var(--edge-b) + 10.7rem); } #breakbar { flex-direction:column-reverse; gap:.3rem; width:calc(100vw - 2 * var(--edge)); } #breakbar .set { grid-template-columns:repeat(7, 1fr); } #breakbar .extra { grid-template-rows:none; grid-template-columns:1fr 1fr; } #breakbar .extra button { min-height:34px; } }
+/* a phone held sideways: between the stick and the buttons */
+@media (max-height:480px) { .touch #breakbar { left:calc(var(--edge) + 148px); right:calc(var(--edge-r) + 108px); transform:none; max-width:none; padding:.25rem; bottom:calc(var(--edge-b) * .5); } .touch #breakbar .set { flex:1; grid-template-columns:repeat(7, 1fr); gap:2px; } .touch #breakbar button { min-height:48px; padding-bottom:.15rem; font-size:.62rem; } .touch #breakbar svg { width:27px; height:27px; } .touch #breakbar .extra button { min-width:66px; font-size:.7rem; padding:0 .3rem; } }
+@media (prefers-reduced-motion:reduce) { #breakbar .set button.next { animation:none; background:rgba(244,241,232,.16); } }

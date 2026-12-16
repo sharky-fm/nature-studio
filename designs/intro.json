@@ -1,0 +1,96 @@
+{
+ "format": "nature-studio/scene@1",
+ "name": "Along the creek",
+ "site": "creek-valley",
+ "notes": "The course the app opens on (js/ui/intro.js), checked by tests/intro.test.mjs.",
+ "settings": {},
+ "trees": {},
+ "components": [],
+ "obstacles": [
+  {
+   "id": "o1",
+   "kind": "log",
+   "at": [
+    171.69,
+    -248.2
+   ],
+   "params": {
+    "length": 3.4,
+    "diam": 0.55,
+    "heading": 41.3
+   },
+   "source": "demo"
+  },
+  {
+   "id": "o2",
+   "kind": "boulder",
+   "at": [
+    163.43,
+    -240.94
+   ],
+   "params": {
+    "h": 1.5
+   },
+   "source": "demo"
+  },
+  {
+   "id": "o3",
+   "kind": "branch",
+   "at": [
+    155.91,
+    -234.34
+   ],
+   "params": {
+    "length": 4.2,
+    "h": 0.95,
+    "heading": 41.3
+   },
+   "source": "demo"
+  },
+  {
+   "id": "o4",
+   "kind": "log",
+   "at": [
+    150.28,
+    -229.38
+   ],
+   "params": {
+    "length": 5,
+    "diam": 0.55,
+    "heading": 131.3
+   },
+   "source": "demo"
+  }
+ ],
+ "course": {
+  "start": {
+   "at": [
+    179.2,
+    -254.8
+   ],
+   "heading": 311.3
+  },
+  "checkpoints": [
+   {
+    "at": [
+     167.93,
+     -244.9
+    ]
+   },
+   {
+    "at": [
+     159.67,
+     -237.64
+    ]
+   }
+  ],
+  "finish": {
+   "at": [
+    146.15,
+    -225.75
+   ]
+  },
+  "source": "demo",
+  "best": []
+ }
+}

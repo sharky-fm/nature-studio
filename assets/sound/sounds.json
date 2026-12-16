@@ -1,0 +1,180 @@
+{
+ "what": "Play a random one of a family, never the same twice in a row, with the pitch changed by up to 6 percent and the gain by speed.",
+ "sounds": {
+  "step-leaves-1": {
+   "file": "step-leaves-1.ogg",
+   "seconds": 0.39,
+   "peak": 0.68,
+   "source": [
+    "kdd/leaves01.ogg",
+    "x/RPGsounds_Kenney/OGG/footstep05.ogg"
+   ]
+  },
+  "step-leaves-2": {
+   "file": "step-leaves-2.ogg",
+   "seconds": 0.47,
+   "peak": 0.58,
+   "source": [
+    "kdd/leaves02.ogg",
+    "x/RPGsounds_Kenney/OGG/footstep09.ogg"
+   ]
+  },
+  "step-leaves-3": {
+   "file": "step-leaves-3.ogg",
+   "seconds": 0.43,
+   "peak": 0.66,
+   "source": [
+    "kdd/leaves01.ogg",
+    "x/RPGsounds_Kenney/OGG/footstep06.ogg"
+   ]
+  },
+  "step-leaves-4": {
+   "file": "step-leaves-4.ogg",
+   "seconds": 0.42,
+   "peak": 0.59,
+   "source": [
+    "kdd/leaves02.ogg",
+    "x/RPGsounds_Kenney/OGG/footstep04.ogg"
+   ]
+  },
+  "step-soil-1": {
+   "file": "step-soil-1.ogg",
+   "seconds": 0.25,
+   "peak": 0.43,
+   "source": [
+    "x/RPGsounds_Kenney/OGG/footstep04.ogg"
+   ]
+  },
+  "step-soil-2": {
+   "file": "step-soil-2.ogg",
+   "seconds": 0.18,
+   "peak": 0.45,
+   "source": [
+    "x/RPGsounds_Kenney/OGG/footstep05.ogg"
+   ]
+  },
+  "step-soil-3": {
+   "file": "step-soil-3.ogg",
+   "seconds": 0.15,
+   "peak": 0.45,
+   "source": [
+    "x/RPGsounds_Kenney/OGG/footstep06.ogg"
+   ]
+  },
+  "step-soil-4": {
+   "file": "step-soil-4.ogg",
+   "seconds": 0.2,
+   "peak": 0.42,
+   "source": [
+    "x/RPGsounds_Kenney/OGG/footstep09.ogg"
+   ]
+  },
+  "step-wood-1": {
+   "file": "step-wood-1.ogg",
+   "seconds": 0.23,
+   "peak": 0.39,
+   "source": [
+    "kdd/wood01.ogg"
+   ]
+  },
+  "step-wood-2": {
+   "file": "step-wood-2.ogg",
+   "seconds": 0.22,
+   "peak": 0.3,
+   "source": [
+    "kdd/wood02.ogg"
+   ]
+  },
+  "step-wood-3": {
+   "file": "step-wood-3.ogg",
+   "seconds": 0.3,
+   "peak": 0.44,
+   "source": [
+    "kdd/wood03.ogg"
+   ]
+  },
+  "step-stone-1": {
+   "file": "step-stone-1.ogg",
+   "seconds": 0.33,
+   "peak": 0.35,
+   "source": [
+    "x/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-StoneL1.ogg"
+   ]
+  },
+  "step-stone-2": {
+   "file": "step-stone-2.ogg",
+   "seconds": 0.36,
+   "peak": 0.4,
+   "source": [
+    "x/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-StoneR1.ogg"
+   ]
+  },
+  "step-stone-3": {
+   "file": "step-stone-3.ogg",
+   "seconds": 0.31,
+   "peak": 0.38,
+   "source": [
+    "x/Fantozzi-footsteps/Fantozzi-footsteps/ogg/Fantozzi-StoneL2.ogg"
+   ]
+  },
+  "hand-slap-1": {
+   "file": "hand-slap-1.ogg",
+   "seconds": 0.45,
+   "peak": 0.64,
+   "source": [
+    "x/qubodupImpact/qubodupImpact/qubodupImpactMeat01.ogg"
+   ]
+  },
+  "hand-slap-2": {
+   "file": "hand-slap-2.ogg",
+   "seconds": 0.17,
+   "peak": 0.72,
+   "source": [
+    "x/100-CC0-SFX_0/hit_01.ogg"
+   ]
+  },
+  "land-soft": {
+   "file": "land-soft.ogg",
+   "seconds": 0.51,
+   "peak": 0.4,
+   "source": [
+    "x/RPGsounds_Kenney/OGG/dropLeather.ogg",
+    "kdd/leaves02.ogg"
+   ]
+  },
+  "land-hard": {
+   "file": "land-hard.ogg",
+   "seconds": 0.56,
+   "peak": 0.61,
+   "source": [
+    "x/qubodupImpact/qubodupImpact/qubodupImpactMeat02.ogg",
+    "x/thwack-1.0/Vorbis/thwack-05.oga",
+    "kdd/leaves01.ogg"
+   ]
+  },
+  "cloth-1": {
+   "file": "cloth-1.ogg",
+   "seconds": 0.47,
+   "peak": 0.36,
+   "source": [
+    "x/RPGsounds_Kenney/OGG/cloth1.ogg"
+   ]
+  },
+  "cloth-2": {
+   "file": "cloth-2.ogg",
+   "seconds": 0.29,
+   "peak": 0.27,
+   "source": [
+    "x/RPGsounds_Kenney/OGG/cloth2.ogg"
+   ]
+  },
+  "cloth-3": {
+   "file": "cloth-3.ogg",
+   "seconds": 0.37,
+   "peak": 0.33,
+   "source": [
+    "x/RPGsounds_Kenney/OGG/cloth4.ogg"
+   ]
+  }
+ }
+}

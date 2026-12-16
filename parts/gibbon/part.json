@@ -1,0 +1,41 @@
+{
+  "what": "A gibbon who swings hand over hand through any list of branches: rules, figure, fur.",
+  "entries": [
+    "js/move/gibbon.js",
+    "js/move/limbs.js",
+    "js/anim/interface.js",
+    "js/anim/gibbon.js"
+  ],
+  "assets": [
+    "assets/character/gibbon.glb",
+    "assets/character/gibbon-lod1.glb",
+    "assets/character/gibbon.json"
+  ],
+  "files": [
+    "js/anim/blend.js",
+    "js/anim/gibbon-body.js",
+    "js/anim/gibbon-sink.js",
+    "js/anim/gibbon.js",
+    "js/anim/interface.js",
+    "js/anim/quat.js",
+    "js/anim/skeleton.js",
+    "js/clock.js",
+    "js/ctx.js",
+    "js/move/common.js",
+    "js/move/events.js",
+    "js/move/gibbon-plan.js",
+    "js/move/gibbon-size.js",
+    "js/move/gibbon.js",
+    "js/move/limbs.js",
+    "js/move/tuning.js",
+    "js/render/hooks.js",
+    "js/render/materials.js",
+    "js/render/shadows.js",
+    "parts/gibbon/example.js",
+    "parts/gibbon/host.js",
+    "vendor/addons/loaders/GLTFLoader.js",
+    "vendor/addons/utils/BufferGeometryUtils.js",
+    "vendor/addons/utils/SkeletonUtils.js",
+    "vendor/three.module.min.js"
+  ]
+}

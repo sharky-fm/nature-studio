@@ -1,0 +1,6 @@
+{
+  "name": "nature-studio",
+  "private": true,
+  "type": "module",
+  "description": "Nature Studio: static ES modules, no build step, no dependencies. This file only tells node that .js files here are ES modules. Do not add dependencies or install scripts."
+}

@@ -1,0 +1,12 @@
+// Where the game runs on the internet: `npx wrangler deploy`
+{
+  "name": "nature-studio",
+  "main": "online/worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // the files: plain files, free and without a limit; only api/ runs the worker. What does not go up: .assetsignore
+  "assets": { "directory": "./", "not_found_handling": "none", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+}

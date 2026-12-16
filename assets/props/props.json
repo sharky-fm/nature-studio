@@ -1,0 +1,217 @@
+{
+ "what": "Props for the forest floor. metres, Y up. A file with several parts holds several separate stones, ferns or branches: place them one by one. -lod1 is the far or phone version.",
+ "props": {
+  "log-large": {
+   "file": "log-large.glb",
+   "source": "Poly Haven dead_tree_trunk_02",
+   "triangles": 8999,
+   "kB": 1037,
+   "parts": [
+    "dead_tree_trunk_02"
+   ]
+  },
+  "log-large-lod1": {
+   "file": "log-large-lod1.glb",
+   "source": "Poly Haven dead_tree_trunk_02",
+   "triangles": 1499,
+   "kB": 159,
+   "parts": [
+    "dead_tree_trunk_02"
+   ]
+  },
+  "log-thin": {
+   "file": "log-thin.glb",
+   "source": "Poly Haven dead_tree_trunk",
+   "triangles": 4996,
+   "kB": 411,
+   "parts": [
+    "dead_tree_trunk"
+   ]
+  },
+  "log-thin-lod1": {
+   "file": "log-thin-lod1.glb",
+   "source": "Poly Haven dead_tree_trunk",
+   "triangles": 897,
+   "kB": 113,
+   "parts": [
+    "dead_tree_trunk"
+   ]
+  },
+  "boulder": {
+   "file": "boulder.glb",
+   "source": "Poly Haven boulder_01",
+   "triangles": 6999,
+   "kB": 1029,
+   "parts": [
+    "boulder_01"
+   ]
+  },
+  "boulder-lod1": {
+   "file": "boulder-lod1.glb",
+   "source": "Poly Haven boulder_01",
+   "triangles": 1199,
+   "kB": 165,
+   "parts": [
+    "boulder_01"
+   ]
+  },
+  "boulder-tall": {
+   "file": "boulder-tall.glb",
+   "source": "Poly Haven rock_face_02",
+   "triangles": 8999,
+   "kB": 953,
+   "parts": [
+    "rock_face_02"
+   ]
+  },
+  "boulder-tall-lod1": {
+   "file": "boulder-tall-lod1.glb",
+   "source": "Poly Haven rock_face_02",
+   "triangles": 1799,
+   "kB": 155,
+   "parts": [
+    "rock_face_02"
+   ]
+  },
+  "rocks-mossy": {
+   "file": "rocks-mossy.glb",
+   "source": "Poly Haven rock_moss_set_01",
+   "triangles": 14985,
+   "kB": 665,
+   "parts": [
+    "rock_moss_set_01_rock01",
+    "rock_moss_set_01_rock02",
+    "rock_moss_set_01_rock03",
+    "rock_moss_set_01_rock04",
+    "rock_moss_set_01_rock05",
+    "rock_moss_set_01_rock06"
+   ]
+  },
+  "rocks-mossy-lod1": {
+   "file": "rocks-mossy-lod1.glb",
+   "source": "Poly Haven rock_moss_set_01",
+   "triangles": 2993,
+   "kB": 114,
+   "parts": [
+    "rock_moss_set_01_rock01",
+    "rock_moss_set_01_rock02",
+    "rock_moss_set_01_rock03",
+    "rock_moss_set_01_rock04",
+    "rock_moss_set_01_rock05",
+    "rock_moss_set_01_rock06"
+   ]
+  },
+  "rocks-grey": {
+   "file": "rocks-grey.glb",
+   "source": "Poly Haven rock_moss_set_02",
+   "triangles": 14990,
+   "kB": 762,
+   "parts": [
+    "rock_moss_set_02_rock08",
+    "rock_moss_set_02_rock09",
+    "rock_moss_set_02_rock12",
+    "rock_moss_set_02_rock13",
+    "rock_moss_set_02_rock10",
+    "rock_moss_set_02_rock11",
+    "rock_moss_set_02_rock07"
+   ]
+  },
+  "rocks-grey-lod1": {
+   "file": "rocks-grey-lod1.glb",
+   "source": "Poly Haven rock_moss_set_02",
+   "triangles": 2996,
+   "kB": 134,
+   "parts": [
+    "rock_moss_set_02_rock08",
+    "rock_moss_set_02_rock09",
+    "rock_moss_set_02_rock12",
+    "rock_moss_set_02_rock13",
+    "rock_moss_set_02_rock10",
+    "rock_moss_set_02_rock11",
+    "rock_moss_set_02_rock07"
+   ]
+  },
+  "stump-a": {
+   "file": "stump-a.glb",
+   "source": "Poly Haven tree_stump_01",
+   "triangles": 5995,
+   "kB": 603,
+   "parts": [
+    "tree_stump_01"
+   ]
+  },
+  "stump-a-lod1": {
+   "file": "stump-a-lod1.glb",
+   "source": "Poly Haven tree_stump_01",
+   "triangles": 1198,
+   "kB": 176,
+   "parts": [
+    "tree_stump_01"
+   ]
+  },
+  "stump-b": {
+   "file": "stump-b.glb",
+   "source": "Poly Haven tree_stump_02",
+   "triangles": 5993,
+   "kB": 642,
+   "parts": [
+    "tree_stump_02"
+   ]
+  },
+  "stump-b-lod1": {
+   "file": "stump-b-lod1.glb",
+   "source": "Poly Haven tree_stump_02",
+   "triangles": 1198,
+   "kB": 163,
+   "parts": [
+    "tree_stump_02"
+   ]
+  },
+  "fern": {
+   "file": "fern.glb",
+   "source": "Poly Haven fern_02",
+   "triangles": 6232,
+   "kB": 193,
+   "parts": [
+    "fern_02_b",
+    "fern_02_c",
+    "fern_02_a",
+    "fern_02_d"
+   ]
+  },
+  "fern-lod1": {
+   "file": "fern-lod1.glb",
+   "source": "Poly Haven fern_02",
+   "triangles": 1590,
+   "kB": 62,
+   "parts": [
+    "fern_02_b",
+    "fern_02_c",
+    "fern_02_a",
+    "fern_02_d"
+   ]
+  },
+  "branches": {
+   "file": "branches.glb",
+   "source": "Poly Haven dry_branches_medium_01",
+   "triangles": 5197,
+   "kB": 530,
+   "parts": [
+    "dry_branches_medium_01_c",
+    "dry_branches_medium_01_b",
+    "dry_branches_medium_01_a"
+   ]
+  },
+  "branches-lod1": {
+   "file": "branches-lod1.glb",
+   "source": "Poly Haven dry_branches_medium_01",
+   "triangles": 3209,
+   "kB": 198,
+   "parts": [
+    "dry_branches_medium_01_c",
+    "dry_branches_medium_01_b",
+    "dry_branches_medium_01_a"
+   ]
+  }
+ }
+}

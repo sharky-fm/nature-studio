@@ -1,0 +1,99 @@
+/* The top bar, the map controls at the bottom right, and the scale bar. */
+/* Top bar */
+#top {
+  position:fixed; top:0; left:0; right:0; z-index:8;
+  display:flex; gap:.35rem; align-items:center; flex-wrap:wrap;
+  padding:.45rem .6rem; padding-top:max(.45rem, env(safe-area-inset-top));
+  padding-left:max(.6rem, env(safe-area-inset-left));
+  padding-right:max(.6rem, env(safe-area-inset-right));
+  pointer-events:none;
+}
+#top > * { pointer-events:auto; }
+.topbar-group {
+  display:inline-flex; align-items:center; gap:.3rem; flex-wrap:nowrap;
+  background:var(--panel); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line); border-radius:11px; padding:.22rem .35rem; box-shadow:var(--shadow);
+}
+#top h1 { font-size:.94rem; margin:0 .25rem 0 .2rem; color:var(--gold); white-space:nowrap; display:inline-flex; align-items:center; gap:.3rem; letter-spacing:-.01em; }
+#top select { background:transparent; border-color:transparent; padding:.2rem .35rem; font-weight:600; max-width:250px; }
+#top select:hover { background:rgba(255,255,255,.06); }
+#top select option { background:var(--panel-solid); color:var(--ink); }
+#top button { padding:.24rem .5rem; font-size:.82rem; border-radius:7px; }
+#bWarn { color:var(--gold); border-color:rgba(236,192,84,.35); font-size:.76rem; }
+#warnbar {
+  position:fixed; left:.6rem; top:calc(max(.45rem, env(safe-area-inset-top)) + 2.9rem); z-index:9;
+  font-size:.78rem; color:var(--gold); background:var(--panel); backdrop-filter:blur(12px);
+  border:1px solid rgba(236,192,84,.45); padding:.45rem .65rem; border-radius:9px;
+  max-width:min(460px, 86vw); box-shadow:var(--shadow); display:none;
+}
+#warnbar.open { display:block; }
+
+/* Google Earth Navigation HUD */
+#navhud {
+  position:fixed; z-index:7;
+  display:flex; flex-direction:column; align-items:center; gap:.34rem;
+  pointer-events:none;
+}
+#navhud > * { pointer-events:auto; }
+.nav-pill {
+  background:var(--panel); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line); border-radius:12px; box-shadow:var(--shadow);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.nav-pill button {
+  border:none; border-radius:0; background:transparent;
+  width:38px; height:34px; padding:0; font-size:.82rem; font-weight:700;
+}
+.nav-pill button + button { border-top:1px solid var(--line); }
+.nav-pill button:hover:not(:disabled) { background:rgba(255,255,255,.09); }
+#navCompass {
+  width:44px; height:44px; border-radius:50%; padding:0;
+  background:var(--panel); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line-strong); box-shadow:var(--shadow);
+  position:relative;
+}
+#navCompass svg { width:34px; height:34px; transition:transform .04s linear; }
+#navTool.on { color:var(--gold); background:rgba(236,192,84,.18); }
+#navHelpCard {
+  position:fixed; z-index:10; display:none;
+  background:var(--panel); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line-strong); border-radius:12px; padding:.6rem .75rem;
+  width:270px; max-width:86vw; box-shadow:var(--shadow); font-size:.78rem;
+}
+#navHelpCard.open { display:block; }
+#navHelpCard h4 { margin:0 0 .35rem; font-size:.84rem; color:var(--gold); }
+#navHelpCard .hk { display:grid; grid-template-columns:auto 1fr; gap:.2rem .6rem; }
+#navHelpCard .hk b { color:var(--ink); white-space:nowrap; }
+#navHelpCard .hk span { color:var(--dim); }
+
+/* Google Earth scale bar & elevation pill */
+#scalebar {
+  position:fixed; z-index:6; pointer-events:none;
+  display:flex; align-items:center; gap:.55rem;
+  background:rgba(15,24,19,.72); backdrop-filter:blur(8px);
+  border:1px solid var(--line); border-radius:8px; padding:.18rem .5rem;
+  font-size:.74rem; color:var(--ink);
+}
+#scaleLine {
+  height:6px; border:1.5px solid var(--ink); border-top:none;
+  min-width:44px; transition:width .12s ease;
+}
+#scaleInfo { color:var(--dim); }
+
+@media (min-width: 820px) {
+  #navhud { right:calc(var(--panel-w) + 1.25rem); bottom:.65rem; }
+  body.pmin #navhud { right:.75rem; }
+  #navHelpCard { right:calc(var(--panel-w) + 4.4rem); bottom:.65rem; }
+  body.pmin #navHelpCard { right:4rem; }
+  #scalebar { left:.6rem; bottom:5.85rem; }
+  body.move #scalebar { display:none; }
+}
+@media (max-width: 819px) {
+  #navhud { right:.45rem; top:calc(max(.45rem, env(safe-area-inset-top)) + 5.5rem); }
+  #navHelpCard { right:3.6rem; top:calc(max(.45rem, env(safe-area-inset-top)) + 5.5rem); }
+  #scalebar { display:none; }
+  #top h1 { display:none; }
+  #bWarn { display:none; }
+  #top button, #top select { padding:.2rem .38rem; font-size:.8rem; }
+  #top select { max-width:42vw; }
+}

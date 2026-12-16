@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Nature Studio — design in a real landscape</title>
+<script>/* ?classic=1 (js/ui/flags.js) keeps the old page: base, nav, panel and move.css. html.new is everyone else: studio and play.css */
+  (function () { const c = new URLSearchParams(location.search).get('classic'), old = c !== null && !/^(0|off|no|false)$/i.test(c); if (!old) document.documentElement.classList.add('new');
+    document.write((old ? ['base', 'nav', 'panel', 'move'] : ['studio', 'play']).map((f) => `<link rel="stylesheet" href="./css/${f}.css">`).join('')); })();
+</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+<!-- preload: node tools/preload.mjs -->
+<link rel="modulepreload" href="./js/app.js">
+<link rel="modulepreload" href="./js/ctx.js">
+<link rel="modulepreload" href="./js/boot.js">
+<link rel="modulepreload" href="./js/ui/flags.js">
+<link rel="modulepreload" href="./js/util.js">
+<link rel="modulepreload" href="./js/th-model.js">
+<link rel="modulepreload" href="./vendor/three.module.min.js">
+<link rel="modulepreload" href="./js/ui/dom.js">
+<link rel="modulepreload" href="./js/render/stage.js">
+<link rel="modulepreload" href="./js/earth-controls.js">
+<link rel="modulepreload" href="./js/render/sky.js">
+<link rel="modulepreload" href="./js/render/materials.js">
+<link rel="modulepreload" href="./js/render/hooks.js">
+<link rel="modulepreload" href="./js/loop.js">
+<link rel="modulepreload" href="./js/render/render-mode.js">
+<link rel="modulepreload" href="./js/world/cloud.js">
+<link rel="modulepreload" href="./js/render/views.js">
+<link rel="modulepreload" href="./js/design/components.js">
+<link rel="modulepreload" href="./js/design-core.js">
+<link rel="modulepreload" href="./js/swing.js">
+<link rel="modulepreload" href="./js/sim.js">
+<link rel="modulepreload" href="./js/scene-format.js">
+<link rel="modulepreload" href="./js/design/draw.js">
+<link rel="modulepreload" href="./js/render/shadows.js">
+<link rel="modulepreload" href="./js/design/parts.js">
+<link rel="modulepreload" href="./js/design/swing-rider.js">
+<link rel="modulepreload" href="./js/move/design-world.js">
+<link rel="modulepreload" href="./js/render/dispose.js">
+<link rel="modulepreload" href="./js/ui/labels.js">
+<link rel="modulepreload" href="./js/design/parkour-edit.js">
+<link rel="modulepreload" href="./js/parkour.js">
+<link rel="modulepreload" href="./js/design/edits.js">
+<link rel="modulepreload" href="./js/ui/palette.js">
+<link rel="modulepreload" href="./js/ui/pick-hover.js">
+<link rel="modulepreload" href="./js/world/trees.js">
+<link rel="modulepreload" href="./js/design/selection.js">
+<link rel="modulepreload" href="./js/ui/panels/index.js">
+<link rel="modulepreload" href="./js/ui/panels/tree.js">
+<link rel="modulepreload" href="./js/public.js">
+<link rel="modulepreload" href="./js/icons.js">
+<link rel="modulepreload" href="./js/design/files.js">
+<link rel="modulepreload" href="./js/world/site.js">
+<link rel="modulepreload" href="./js/world/terrain.js">
+<link rel="modulepreload" href="./js/foliage.js">
+<link rel="modulepreload" href="./js/ui/panels/item.js">
+<link rel="modulepreload" href="./js/ui/panels/parkour.js">
+<link rel="modulepreload" href="./js/ui/mode.js">
+<link rel="modulepreload" href="./js/ui/topbar.js">
+<link rel="modulepreload" href="./js/move.js">
+<link rel="modulepreload" href="./js/move/common.js">
+<link rel="modulepreload" href="./js/move/tuning.js">
+<link rel="modulepreload" href="./js/clock.js">
+<link rel="modulepreload" href="./js/move/profile.js">
+<link rel="modulepreload" href="./js/anim/interface.js">
+<link rel="modulepreload" href="./js/move/world.js">
+<link rel="modulepreload" href="./js/move/rules.js">
+<link rel="modulepreload" href="./js/move/events.js">
+<link rel="modulepreload" href="./js/move/athlete.js">
+<link rel="modulepreload" href="./js/move/traverse.js">
+<link rel="modulepreload" href="./js/pump.js">
+<link rel="modulepreload" href="./js/move/animator.js">
+<link rel="modulepreload" href="./js/character.js">
+<link rel="modulepreload" href="./js/character/pose.js">
+<link rel="modulepreload" href="./js/character/figure.js">
+<link rel="modulepreload" href="./js/character/fx.js">
+<link rel="modulepreload" href="./js/move/poser.js">
+<link rel="modulepreload" href="./js/move/view.js">
+<link rel="modulepreload" href="./js/move/tape.js">
+<link rel="modulepreload" href="./js/move/felt-wrong.js">
+<link rel="modulepreload" href="./js/move/messages.js">
+<link rel="modulepreload" href="./js/move/effects.js">
+<link rel="modulepreload" href="./js/move/dust.js">
+<link rel="modulepreload" href="./js/move/input.js">
+<link rel="modulepreload" href="./js/move/gamepad.js">
+<link rel="modulepreload" href="./js/move/camera.js">
+<link rel="modulepreload" href="./js/move/recorder.js">
+<link rel="modulepreload" href="./js/move/course.js">
+<link rel="modulepreload" href="./js/move/hud.js">
+<link rel="modulepreload" href="./js/move/panel.js">
+<link rel="modulepreload" href="./js/move/loop.js">
+<link rel="modulepreload" href="./js/ui/panels/scene.js">
+<link rel="modulepreload" href="./js/ui/panels/designs.js">
+<link rel="modulepreload" href="./js/design/brief.js">
+<link rel="modulepreload" href="./js/ui/panels/about.js">
+<link rel="modulepreload" href="./js/look-first.js">
+<link rel="modulepreload" href="./js/world/ground-cover.js">
+<link rel="modulepreload" href="./js/ui/keys.js">
+<link rel="modulepreload" href="./js/ui/nav-hud.js">
+<script>/* not for ?classic=1 */
+if (document.documentElement.classList.contains('new')) document.write([
+  './js/new.js',
+  './js/render/quality.js',
+  './js/ui/overlay.js',
+  './js/ui/label-atlas.js',
+  './js/ui/marks.js',
+  './js/design/batch.js',
+  './vendor/addons/utils/BufferGeometryUtils.js',
+  './js/ui/loading.js',
+  './js/ui/options.js',
+  './js/ui/panels/views.js',
+  './js/ui/shell.js',
+  './js/ui/first-help.js',
+  './js/design/build.js',
+  './js/render/build-materials.js',
+  './js/render/textures.js',
+  './js/render/pixel-work.js',
+  './vendor/addons/loaders/RGBELoader.js',
+  './js/render/look.js',
+  './js/render/air.js',
+  './js/render/look-materials.js',
+  './js/world/forest/grow.js',
+  './js/world/forest/archetypes.js',
+  './js/world/forest/spray.js',
+  './js/world/forest/grow-work.js',
+  './js/world/forest/plan.js',
+  './js/world/site-bundle.js',
+  './js/world/tree-grow.js',
+  './js/world/ground-sums.js',
+  './js/world/floor-props.js',
+  './js/world/forest/shader.js',
+  './js/render/sky-colours.js',
+  './js/render/sky-dome.js',
+  './js/render/post/ao.js',
+  './js/world/tree-look.js',
+  './js/world/forest/close-leaves.js',
+  './js/design/build-clear.js',
+  './js/design/shapes.js',
+  './js/design/build-room.js',
+  './js/world/props.js',
+  './vendor/addons/loaders/GLTFLoader.js',
+  './js/design/course-marks.js',
+  './js/move/modes.js',
+  './js/move/blade-mode.js',
+  './js/audio.js',
+  './js/move/squirrel-mode.js',
+  './js/move/play-hud.js',
+  './js/move/gibbon-mode.js',
+  './js/net/together.js',
+  './js/net/pose-code.js',
+  './js/net/their-trees.js',
+  './js/ui/intro.js',
+  './js/world/site-look.js',
+  './js/world/ground-maps.js',
+  './js/world/water.js',
+  './js/world/creek/level.js',
+  './js/world/creek/index.js',
+  './js/world/forest/trunks.js',
+  './js/world/creek/site.js',
+  './js/world/creek/plan.js',
+  './js/world/creek/shapes.js',
+  './js/world/creek/solid.js',
+  './js/world/creek/look.js',
+  './js/world/creek/water-look.js',
+  './js/world/creek/wake.js',
+  './js/world/ground-look.js',
+  './js/world/sun-shafts.js',
+  './js/world/forest-floor.js',
+  './js/world/forest/index.js',
+  './js/world/forest/ambient.js',
+  './js/world/forest/impostor.js',
+  './js/world/forest/design-view.js',
+  './js/world/edge.js',
+  './js/anim/athlete.js',
+  './js/anim/skeleton.js',
+  './js/anim/quat.js',
+  './js/anim/clips.js',
+  './js/anim/performer.js',
+  './js/anim/gait.js',
+  './js/anim/plans-sprint.js',
+  './js/anim/craft.js',
+  './js/anim/feet.js',
+  './js/anim/blend.js',
+  './js/anim/holds.js',
+  './js/anim/moves.js',
+  './js/anim/plans-vault.js',
+  './js/anim/plans-climb.js',
+  './js/anim/fit.js',
+  './js/anim/plans-air.js',
+  './js/anim/ik.js',
+  './js/anim/hold.js',
+  './js/anim/slab.js',
+  './js/anim/layers/index.js',
+  './js/anim/layers/body.js',
+  './js/anim/layers/gaze.js',
+  './js/anim/layers/arms.js',
+  './js/anim/hands.js',
+  './js/anim/climb-pose.js',
+  './js/move/climb-holds.js',
+  './js/anim/sink.js',
+  './vendor/addons/utils/SkeletonUtils.js',
+  './js/anim/springs.js',
+  './js/move/blockers.js',
+  './js/move/solids.js',
+  './js/world/prop-shapes.js',
+].map((f) => `<link rel="modulepreload" href="${f}">`).join(''));
+</script>
+<!-- /preload -->
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="top">
+  <div class="topbar-group">
+    <h1><svg class="ic" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-5"/><path d="M12 3l-6 8h3l-4 5h14l-4-5h3l-6-8z"/></svg>Nature Studio</h1>
+    <select id="site" title="LiDAR landscape site"></select>
+  </div>
+  <div class="topbar-group">
+    <button id="bImg" class="on" title="Aerial photo on terrain (needs internet)">Photo</button>
+    <button id="bGrass" class="on" title="3D swaying grass, ferns and forest-floor detail">Grass</button>
+    <button id="bCloud" class="on" title="LiDAR forest point cloud">Cloud</button>
+    <button id="bHam" class="on" title="Hammock-pair trunks">Trunks</button>
+    <button id="bHome" title="Fly back to whole site (H)">Site</button>
+    <button id="bWarn" title="Model limits and assumptions">⚠ Estimates</button>
+  </div>
+  <div class="topbar-group">
+    <button id="bMode" class="playbtn" title="Switch between Design mode and playable Move / Parkour mode">▶ Move &amp; Play</button>
+  </div>
+</div>
+
+<div id="warnbar">⚠ Trunk sizes are guessed from the crown unless measured · wood numbers are unchecked · grey limbs are modelled guesses · not an engineering sign-off — where to build stays your call. <a href="#" id="warnClose" style="margin-left:.4rem">Hide</a></div>
+<div id="hint"></div>
+<div id="hovertip"></div>
+
+<div id="scalebar">
+  <div id="scaleLine" style="width:64px"></div>
+  <span id="scaleLbl">20 m</span>
+  <span id="scaleInfo"></span>
+</div>
+
+<div id="navhud" aria-label="Map navigation controls">
+  <button id="navCompass" title="Reset North up (N)">
+    <svg id="compassSvg" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="17" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.2"/>
+      <polygon points="20,4 24.5,20 20,17.5 15.5,20" fill="#ef6f5e"/>
+      <polygon points="20,36 24.5,20 20,22.5 15.5,20" fill="rgba(235,229,211,.55)"/>
+      <circle cx="20" cy="20" r="2.2" fill="#f1ece0"/>
+      <text x="20" y="13.5" text-anchor="middle" fill="#fff" font-size="7" font-weight="800" font-family="system-ui">N</text>
+    </svg>
+  </button>
+  <div class="nav-pill">
+    <button id="nav2d3d" title="Toggle 2D top-down / 3D tilt (Space)">2D</button>
+    <button id="navTool" title="Left-drag mode: Pan ground (Google Earth) or Orbit">Pan</button>
+  </div>
+  <div class="nav-pill">
+    <button id="navZoomIn" title="Zoom in (+)">+</button>
+    <button id="navZoomOut" title="Zoom out (-)">−</button>
+  </div>
+  <div class="nav-pill">
+    <button id="navHelp" title="Navigation controls guide">?</button>
+  </div>
+</div>
+
+<div id="navHelpCard">
+  <h4>Google Earth Navigation</h4>
+  <div class="hk">
+    <b>Left-drag</b><span>Grab &amp; pan the landscape</span>
+    <b>Right / Shift-drag</b><span>Orbit &amp; tilt around cursor</span>
+    <b>Scroll wheel</b><span>Zoom toward cursor</span>
+    <b>Double-click</b><span>Fly closer (Alt = zoom out)</span>
+    <b>WASD / Arrows</b><span>Glide across site (Shift = fast)</span>
+    <b>Q / E · T / G</b><span>Rotate heading · Tilt view</span>
+    <b>N · Space · H</b><span>North up · 2D/3D · Whole site</span>
+    <b>Touch (2 fingers)</b><span>Pinch zoom · Twist · Drag tilt</span>
+  </div>
+</div>
+
+<div id="palette"></div>
+
+<div id="panel">
+  <div id="tabs">
+    <button data-tab="tree">Tree</button>
+    <button data-tab="item">Item</button>
+    <button data-tab="scene">Scene</button>
+    <button data-tab="designs">Designs</button>
+    <button data-tab="move" id="tabMove" style="display:none">Move</button>
+    <button data-tab="about" title="About &amp; model settings">ℹ</button>
+    <span class="grow"></span>
+    <button id="bMin" title="Collapse / expand inspector panel">▾</button>
+  </div>
+  <div id="pbody"></div>
+</div>
+
+<div id="status" style="display:none">Loading…</div>
+<div id="load"><div class="pic"></div><div class="say"><b>Nature Studio</b><i></i><span>Opening the forest</span></div></div>
+<script>/* the picture of the place that is about to open (js/ui/loading.js goes on from here) */
+  if (document.documentElement.classList.contains('new')) (function () { const q = new URLSearchParams(location.search), s = new URLSearchParams(location.hash.slice(1)).get('site') || q.get('site') || 'hill-wood', p = document.querySelector('#load .pic');
+    if (/^[\w-]+$/.test(s)) { p.dataset.site = s; p.style.backgroundImage = 'url("assets/load/' + s + '.webp")'; } })();
+</script>
+<div id="toast"></div>
+<pre id="errlog"></pre>
+<pre id="selftest"></pre>
+<input type="file" id="importFile" accept=".json,application/json" style="display:none">
+<script>
+  (function () { const log = (m) => { const e = document.getElementById('errlog'); e.style.display = 'block'; e.textContent += m + '\n'; };
+    addEventListener('error', (e) => log('error: ' + (e.message || e.type) + ' @' + (e.filename || '') + ':' + (e.lineno || '')));
+    addEventListener('unhandledrejection', (e) => log('rejection: ' + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
+    if (/[?&](selftest|debug)/.test(location.search)) { const ce = console.error.bind(console); console.error = (...a) => { log('console.error: ' + a.map(String).join(' ').slice(0, 300)); ce(...a); }; } })();
+</script>
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

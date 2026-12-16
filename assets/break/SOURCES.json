@@ -1,0 +1,76 @@
+{
+ "toprock": {
+  "source": "cmu:85_12",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   3.5,
+   6.3
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "groove": {
+  "source": "cmu:85_12",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   8.0,
+   11.6
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "floor": {
+  "source": "cmu:85_14",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   12.4,
+   22.7
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "kickup": {
+  "source": "cmu:88_08",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   0.72,
+   2.2
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared, the leap slowed down"
+ },
+ "headspin": {
+  "source": "cmu:85_10",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   0.25,
+   5.2
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "onehand": {
+  "source": "cmu:85_13",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   3.2,
+   10.4
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "windmill": {
+  "source": "made by hand (tools/anim/break_hand.py)",
+  "licence": "made by hand for this app",
+  "cut": null,
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "backspin": {
+  "source": "made by hand (tools/anim/break_hand.py)",
+  "licence": "made by hand for this app",
+  "cut": null,
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ }
+}

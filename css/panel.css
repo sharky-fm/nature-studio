@@ -1,0 +1,73 @@
+/* The design dock at the bottom and the inspector panel. */
+/* Bottom design dock (overflow-free, tabbed) */
+#palette {
+  position:fixed; z-index:7;
+  display:flex; align-items:center; gap:.35rem;
+  padding:.34rem .42rem;
+  background:var(--panel); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow);
+  max-width:calc(100vw - 1.2rem);
+}
+.pal-cats {
+  display:flex; flex-direction:column; gap:.16rem; flex:none;
+  border-right:1px solid var(--line); padding-right:.36rem;
+}
+.pal-cats button {
+  padding:.14rem .44rem; font-size:.7rem; border-radius:6px; border-color:transparent;
+  background:transparent; color:var(--dim); justify-content:flex-start;
+}
+.pal-cats button.on { background:rgba(132,195,109,.18); color:var(--accent); border-color:rgba(132,195,109,.35); font-weight:600; }
+.pal-items { display:flex; gap:.24rem; overflow-x:auto; scrollbar-width:none; padding:.05rem; }
+.pal-items::-webkit-scrollbar { display:none; }
+.pal-btn {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-width:3.55rem; padding:.28rem .32rem; font-size:.71rem; line-height:1.15;
+  border-radius:9px; gap:.16rem; flex:none;
+}
+.pal-btn .ic { width:19px; height:19px; }
+.pal-btn.armed { border-color:var(--rope); color:var(--rope); background:rgba(255,157,60,.16); box-shadow:0 0 0 1px var(--rope) inset; }
+.pal-right {
+  display:flex; align-items:center; gap:.24rem; flex:none;
+  border-left:1px solid var(--line); padding-left:.36rem;
+}
+.pal-right .pal-btn { min-width:3.1rem; }
+
+/* Inspector Panel (collapsible on BOTH desktop and mobile!) */
+#panel {
+  position:fixed; z-index:7;
+  background:var(--panel); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--line); border-radius:13px; box-shadow:var(--shadow);
+  display:flex; flex-direction:column;
+  transition:height .18s ease, width .18s ease;
+}
+#tabs {
+  display:flex; gap:.16rem; padding:.3rem .34rem;
+  border-bottom:1px solid var(--line); flex:none; align-items:center;
+}
+#tabs button { padding:.24rem .42rem; font-size:.8rem; white-space:nowrap; border-color:transparent; background:transparent; color:var(--dim); }
+#tabs button:hover { color:var(--ink); background:rgba(255,255,255,.06); }
+#tabs button.on { border-color:var(--line-strong); color:var(--accent); background:rgba(132,195,109,.14); font-weight:600; }
+#tabs .grow { flex:1; }
+#bMin { min-width:26px; padding:.2rem .34rem !important; color:var(--ink) !important; }
+#pbody { overflow:auto; padding:.6rem .75rem .9rem; flex:1; }
+#panel.min #pbody { display:none; }
+#panel.min #tabs { border-bottom:none; }
+
+@media (min-width: 820px) {
+  #panel { top:3.3rem; right:.6rem; bottom:.6rem; width:var(--panel-w); }
+  #panel.min { bottom:auto; height:auto; width:auto; }
+  #palette { left:.6rem; bottom:.6rem; max-width:calc(100vw - var(--panel-w) - 5.4rem); }
+  body.pmin #palette { max-width:calc(100vw - 5.4rem); }
+}
+@media (max-width: 819px) {
+  #panel { left:.35rem; right:.35rem; bottom:max(.35rem, env(safe-area-inset-bottom)); height:40vh; }
+  #panel.min { height:auto; }
+  #palette { left:.35rem; right:.35rem; bottom:calc(40vh + max(.35rem, env(safe-area-inset-bottom)) + .4rem); max-width:none; padding:.28rem .32rem; }
+  body.pmin #palette { bottom:calc(2.85rem + max(.35rem, env(safe-area-inset-bottom)) + .35rem); }
+  .pal-cats { flex-direction:row; border-right:none; border-bottom:1px solid var(--line); padding:0 0 .22rem; width:100%; }
+  #palette { flex-wrap:wrap; gap:.22rem; }
+  .pal-items { flex:1; min-width:0; }
+  .pal-right { padding-left:.26rem; gap:.16rem; }
+  .pal-btn { min-width:3.05rem; padding:.22rem .22rem; font-size:.66rem; }
+  .pal-right .pal-btn { min-width:2.65rem; }
+}

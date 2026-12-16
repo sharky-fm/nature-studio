@@ -1,0 +1,5 @@
+node_modules/
+.wrangler/
+felt-wrong-tapes/
+assets/private/
+*.log

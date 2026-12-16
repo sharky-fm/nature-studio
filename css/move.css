@@ -1,0 +1,35 @@
+/* Move mode: stick, buttons, read-out, prompt. */
+/* Move mode */
+body.move #palette, body.move #navhud, body.move #navHelpCard, body.move #hovertip { display:none !important; }
+body.move #warnbar { display:none !important; }
+#mctl { position:fixed; z-index:7; left:0; right:0; bottom:.65rem; pointer-events:none; }
+#mstick { pointer-events:auto; position:absolute; left:1rem; bottom:0; width:120px; height:120px; border-radius:50%; background:rgba(15,24,19,.62); backdrop-filter:blur(6px); border:2px solid var(--line-strong); touch-action:none; }
+#mknob { position:absolute; left:35px; top:35px; width:50px; height:50px; border-radius:50%; background:rgba(132,195,109,.8); border:2px solid var(--accent); pointer-events:none; }
+#mbtns { pointer-events:auto; position:absolute; right:1rem; bottom:0; display:flex; gap:.5rem; align-items:flex-end; }
+#mbtns button { width:4.4rem; height:4.4rem; border-radius:50%; font-size:.76rem; line-height:1.15; flex-direction:column; gap:0; background:rgba(15,24,19,.84); backdrop-filter:blur(8px); touch-action:none; user-select:none; -webkit-user-select:none; box-shadow:var(--shadow); }
+#mbtns #mJump { width:5rem; height:5rem; border-color:var(--gold); color:var(--gold); }
+#mbtns #mAct { border-color:var(--teal); color:var(--teal); }
+#mbtns #mPump { border-color:var(--rope); color:var(--rope); }
+#mbtns #mCrouch { border-color:#c8a2ff; color:#c8a2ff; }
+#mcourse { pointer-events:auto; position:absolute; left:1rem; bottom:calc(120px + .6rem); }
+#mcourse button { background:rgba(15,24,19,.86); backdrop-filter:blur(8px); border-color:var(--gold); color:var(--gold); font-weight:600; padding:.38rem .68rem; box-shadow:var(--shadow); }
+#movehud { position:fixed; z-index:6; left:50%; transform:translateX(-50%); top:calc(max(.45rem, env(safe-area-inset-top)) + 3.05rem); background:rgba(15,24,19,.84); backdrop-filter:blur(10px); border:1px solid var(--line-strong); border-radius:10px; padding:.28rem .7rem; font-size:.8rem; max-width:94vw; text-align:center; pointer-events:none; box-shadow:var(--shadow); }
+#movehud .mmsg { color:var(--rope); font-weight:600; margin-top:.15rem; }
+#mactioncue { position:fixed; z-index:7; left:50%; transform:translateX(-50%); bottom:5.4rem; background:rgba(15,24,19,.88); backdrop-filter:blur(10px); border:1px solid var(--teal); color:var(--ink); border-radius:999px; padding:.32rem .85rem; font-size:.82rem; white-space:nowrap; pointer-events:none; box-shadow:var(--shadow); }
+#mactioncue b { color:var(--teal); }
+@media (min-width: 820px) {
+  #mctl { right:calc(var(--panel-w) + 1.2rem); }
+  body.pmin #mctl { right:.6rem; }
+  #mactioncue { left:calc((100vw - var(--panel-w)) / 2); }
+  body.pmin #mactioncue { left:50%; }
+}
+@media (max-width: 819px) {
+  #mstick { left:.6rem; width:110px; height:110px; } #mknob { left:30px; top:30px; }
+  #mbtns { right:.5rem; gap:.3rem; } #mbtns button { width:3.6rem; height:3.6rem; font-size:.7rem; } #mbtns #mJump { width:4.3rem; height:4.3rem; }
+  #mcourse { left:.6rem; bottom:calc(110px + .5rem); }
+  #mctl { bottom:calc(40vh + max(.35rem, env(safe-area-inset-bottom)) + .6rem); }
+  body.pmin #mctl { bottom:calc(2.85rem + max(.35rem, env(safe-area-inset-bottom)) + .5rem); }
+  #mactioncue { bottom:calc(40vh + max(.35rem, env(safe-area-inset-bottom)) + 5.6rem); font-size:.76rem; }
+  body.pmin #mactioncue { bottom:calc(2.85rem + max(.35rem, env(safe-area-inset-bottom)) + 5.5rem); }
+  #movehud { top:calc(max(.45rem, env(safe-area-inset-top)) + 2.8rem); }
+}

@@ -1,0 +1,5 @@
+athlete-clips.glb and clips.json are made from three kinds of motion (which clip uses which is in clips.json, field "source"):
+- CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu, NSF EIA-0196217), by way of RancidMilk's glTF pack:
+  free to use, change and pass on; the animations must not be sold by themselves; copies carry these same terms.
+- 100STYLE (Mason, Starke, Komura 2022), CC BY 4.0: https://zenodo.org/records/8127870
+- Quaternius Universal Animation Library 1 and 2, CC0.
