@@ -24,7 +24,7 @@ export function renderPanel(m, body) {
     hasCourse = !!m.coursePts(),
     L = m.lastResult;
   body.innerHTML = `<h2>🏃 Move</h2>
-    <p class="dim">${b ? 'The body is in the scene.' : '<b>Click the ground or press WASD</b> to drop the body.'} Stick or WASD/arrows to walk (Shift to run) · ↑ Jump (Space) · ✋ Grab/Climb (E) · ▼ Crouch/Roll (C) · ⟳ Pump (Space/Q on rope) · V: first person${m.feltWrong ? ' · F: that felt wrong (keeps the last 10 seconds)' : ''}.</p>
+    <p class="dim">${b ? 'The body is in the scene.' : '<b>Click the ground or press WASD</b> to drop the body.'} Stick or WASD/arrows to walk (Shift to run) · ↑ Jump (Space) · ✋ Grab/Climb (E) · ▼ Crouch/Roll (C) · ⟳ Pump (Space/Q on rope) · V: first person · F: swing (Spider and gibbon).</p>
     <h3>🏁 Parkour course ${course?.source ? `<span class="dim">(${course.source === 'demo' ? 'the demo course' : course.source === 'generated' ? 'made for you' : 'yours'})</span>` : ''}</h3>
     <div class="row">${hasCourse ? `<button id="pkRun" class="pri">${m.run ? '↺ Restart' : '▶ Run the course'}</button>` : ''}<button id="pkDemo">${course?.source === 'demo' ? '🌲 Demo course' : '🌲 Load the demo course'}</button><button id="pkMake">🎲 Make me a course</button></div>
     ${m.run ? `<p>⏱ <b>${m.run.t.toFixed(1)} s</b> · gate ${Math.min(m.run.next + 1, m.run.gates.length)} of ${m.run.gates.length} · flow ${m.flow.score}</p>` : ''}

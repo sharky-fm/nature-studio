@@ -1,9 +1,7 @@
-// "That felt wrong": the F key, or the small button on the Move screen. The game stands still, the person may say in a
+// "That felt wrong": the small button on the Move screen (no key: F swings). The game stands still, the person may say in a
 // line what was wrong, and the last 10 seconds are kept as a tape (js/move/tape.js) that can be played again.
 // The dev server writes it to felt-wrong-tapes/ (tools/dev-server.mjs). A server that does not take tapes: it stays in
 // this browser (localStorage), and the message says so.
-import { PUBLIC } from '../public.js';
-
 const URL_ = 'api/felt-wrong',
   KEY = 'nature-studio:felt-wrong',
   SECONDS = 10;
@@ -16,10 +14,10 @@ export class FeltWrong {
     const b = document.createElement('button');
     b.id = 'mWrong';
     b.textContent = '⚑ Felt wrong';
-    b.title = 'that felt wrong: keep the last 10 seconds so it can be looked at (F)';
+    b.title = 'that felt wrong: keep the last 10 seconds so it can be looked at';
     b.style.cssText = 'margin-left:.4rem;border-color:var(--rope);color:var(--rope)';
     b.onclick = () => this.open();
-    if (!PUBLIC) dom.querySelector('#mcourse').append(b); // a tool for whoever works on the game
+    dom.querySelector('#mcourse').append(b);
     const box = (this.box = document.createElement('form'));
     box.id = 'mwrong';
     box.style.cssText =
@@ -37,20 +35,6 @@ export class FeltWrong {
     box.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') this.close();
       e.stopPropagation();
-    });
-    addEventListener('keydown', (e) => {
-      if (
-        !m.on ||
-        e.repeat ||
-        e.key.toLowerCase() !== 'f' ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.altKey ||
-        /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)
-      )
-        return;
-      e.preventDefault();
-      this.open();
     });
   }
   open() {

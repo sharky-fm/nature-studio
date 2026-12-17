@@ -24,7 +24,7 @@
 //
 // WHERE THINGS ARE (one job per file):
 //   clock.js          the fixed tick (1/60 s), seeded random numbers     move/tape.js      a run as its inputs: record, save, play
-//   move/tuning.js    every number of walking, flying, landing           move/felt-wrong.js  the "that felt wrong" key
+//   move/tuning.js    every number of walking, flying, landing           move/felt-wrong.js  the "that felt wrong" button
 //   move/events.js    what happened: footstep, jump, land, vault, ...    move/messages.js, dust.js  what is said and raised for it
 //   move/view.js      the body between two ticks, as it is drawn         anim/interface.js the seam for a better figure
 //   move/common.js    state names, small maths                           move/input.js     stick, buttons, keys → intent
@@ -56,6 +56,7 @@ import './move/animator.js'; // registers 'stylized'
 import { BodyView } from './move/view.js';
 import { TAPE_FORMAT, TapePlayer, TapeRing } from './move/tape.js';
 import { FeltWrong } from './move/felt-wrong.js';
+import { PUBLIC } from './public.js';
 import { tellMessages } from './move/messages.js';
 import { Effects } from './move/effects.js';
 import { Pad, bindControls } from './move/input.js';
@@ -138,7 +139,7 @@ export class Mover {
     bindControls(this, this.ui.dom);
     if (!CLASSIC.value) {
       this.ring = new TapeRing();
-      this.feltWrong = new FeltWrong(this, this.ui.dom);
+      if (!PUBLIC) this.feltWrong = new FeltWrong(this, this.ui.dom); // a tool for whoever works on the game
     }
   }
 
