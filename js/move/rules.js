@@ -23,18 +23,33 @@ import { Flow } from '../parkour.js';
 import { seeded, SUB_DT } from '../clock.js';
 import { LEGACY } from './tuning.js';
 import { Events, surfaceOf } from './events.js';
-import { G0, CRAWLY, FOOTED, SCRIPTED, clamp, hsp, turnTo, ahead, wishDir } from './common.js';
+import { isBalanceSpan, G0, CRAWLY, FOOTED, SCRIPTED, clamp, hsp, turnTo, ahead, wishDir } from './common.js';
 import * as A from './athlete.js';
 import { CLASSIC } from '../ui/flags.js';
 import { groundJump, tryVault, tryMantle, tryKick, tryGrabOrClimb, stepAct, stepClimb, stepSwing } from './traverse.js';
 
 const Web = CLASSIC.value ? null : await import('./web.js'); // spider mode; ?classic=1 does not even load it
+const Tricks = CLASSIC.value ? null : await import('./tricks.js'); // slides, flips, the skydive, the wind tunnel; nor this
 const Skin = CLASSIC.value ? null : await import('./climb-skin.js'); // on rock, where the world has skins
+const Zip = CLASSIC.value ? null : await import('./zip.js'); // on a zip line (js/treehouse/zipline.js)
+const Swim = CLASSIC.value ? null : await import('./swim.js'); // in deep water, where the rules are told where it is (this.water)
 const SUP = { y: 0, surf: null },
   AT = new THREE.Vector3(),
   WISH = new THREE.Vector3(),
   AHEAD = new THREE.Vector3(); // scratch
 const NOBODY = { stat() {}, statMax() {}, use() {} };
+// On a wire (a span narrower than a foot, js/move/circus.js and the wire walk of js/scene-format.js BRIDGES) the stick is taken along
+// it, forward or back, and he is drawn to its middle: a game assist, as the balance on a log is
+function alongWire(b, s, w, dt) {
+  if (w.mag > 0.2) {
+    const k = w.v.x * s.along.x + w.v.z * s.along.z;
+    w.v.set(s.along.x * Math.sign(k || 1) * w.mag, 0, s.along.z * Math.sign(k || 1) * w.mag);
+  }
+  const off = (b.pos.x - s.P1.x) * s.side.x + (b.pos.z - s.P1.z) * s.side.z,
+    pull = Math.sign(off) * Math.min(Math.abs(off), 0.6 * dt);
+  b.pos.x -= s.side.x * pull;
+  b.pos.z -= s.side.z * pull;
+}
 
 // What a body of the profiles of athlete.js has before anything has happened to it (Rules.blank). Every field is there from the start and none is ever taken
 // away: an object that keeps its shape is what the engine is fast with. With fields that came as they were first needed, and after a `delete`, all the
@@ -132,6 +147,7 @@ class Body {
       this.skate =
       this.brk =
       this.way =
+      this.swim =
         null;
     this.settled =
       this.fromJump =
@@ -169,6 +185,7 @@ export class Rules {
     this.ticks = 0;
     this.low = null;
     this.rand = seeded(seed); // the only random source of the rules
+    this.water = null; // (x, z) → the height of deep enough water's face there, or NaN: swimming (js/move/swim.js)
   }
   get gf() {
     return this.gravity();
@@ -211,8 +228,18 @@ export class Rules {
     after?.(SUB_DT);
     this.step(
       SUB_DT,
-      w.jump || w.action || w.crouchTap || w.jumpEnd
-        ? { ...w, jump: false, action: false, crouchTap: false, jumpEnd: false }
+      w.jump || w.action || w.crouchTap || w.jumpEnd || w.trick || w.skydive || w.suit || w.wind
+        ? {
+            ...w,
+            jump: false,
+            action: false,
+            crouchTap: false,
+            jumpEnd: false,
+            trick: 0,
+            skydive: false,
+            suit: false,
+            wind: 0,
+          }
         : w,
     );
     after?.(SUB_DT);
@@ -271,6 +298,7 @@ export class Rules {
   } // and nothing is left of a way to move that came later (a line, a rock, skates)
 
   footState(surf) {
+    if (surf?.ride) return 'slide'; // down a playground slide (js/move/athlete.js ride)
     if (this.T.pace && surf?.c?.kind === 'log') {
       // across a log, or on one that is hardly one: just running. Along it, or standing on it: balancing
       const b = this.body,
@@ -279,11 +307,7 @@ export class Rules {
         low = c.topMax - this.world.terrainY(b?.pos.x ?? c.cx, b?.pos.z ?? c.cz) < this.T.ground.balanceLow;
       return !low && (sp < 1 || Math.abs(b.vel.x * c.dx + b.vel.z * c.dz) / sp > 0.7) ? 'balance' : 'ground';
     }
-    return surf && surf.kind === 'span' && !surf.net
-      ? 'line'
-      : surf && surf.kind === 'obs' && surf.c.kind === 'log'
-        ? 'balance'
-        : 'ground';
+    return isBalanceSpan(surf) ? 'line' : surf && surf.kind === 'obs' && surf.c.kind === 'log' ? 'balance' : 'ground';
   }
   toAir() {
     const b = this.body;
@@ -294,13 +318,14 @@ export class Rules {
     b.lastKick = null;
     b.surf = null;
   }
-  move(m) {
-    // a parkour move landed: flow score + stats + a short callout
+  move(m, style = null) {
+    // a parkour move landed: flow score + stats + a short callout. style: which one of its family it was ('kong' of 'vault', 'tictac' of
+    // 'kick'): its name in the callout and the combo (js/move/combo.js); the score is the family's (a recorded run keeps its score)
     const r = this.flow.add(m);
     this.out.stat(m === 'swing' ? 'swingFlows' : m + 's');
     this.log.push([+this.simT.toFixed(2), m]);
     if (this.log.length > 200) this.log.shift();
-    this.emit('move', { m, pts: r.pts, chain: r.chain });
+    this.emit('move', { m, style, pts: r.pts, chain: r.chain });
     return r;
   }
   duck(sp, auto) {
@@ -312,13 +337,16 @@ export class Rules {
   branchAhead(dist) {
     // is there a low branch to duck under, the way the body moves (or faces)?
     const b = this.body;
-    return this.world.branchAhead(
+    const obstacle = this.world.branchAhead(
       b.pos,
       (this.T.pace ? FLAT : Math.hypot)(b.vel.x, b.vel.z) > 0.2
         ? AHEAD.set(b.vel.x, 0, b.vel.z).normalize()
         : AHEAD.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)),
       dist,
     );
+    // Uphill the landing looks like a low ceiling if we look ahead at the current foot height.
+    if (b.surf?.stair && obstacle?.own?.compId === b.surf.host) return null;
+    return obstacle;
   }
 
   step(dt, w) {
@@ -344,13 +372,22 @@ export class Rules {
     else // gibbon mode moves him alone (js/move/gibbon.js)
     if (this.dance && this.dance(this, dt, w)) {
       /* breakdance, only there in its mode: js/move/break.js */
+    } else if (this.water && !this.animal && Swim?.step(this, dt, w)) {
+      /* in deep water: js/move/swim.js */
+    } else if (this.staff && !this.animal && this.staff.step(this, dt, w)) {
+      /* with a staff in his hands: js/move/staff.js, there once Staff mode was chosen */
+    } else if (!this.animal && Tricks?.stepTricks(this, dt, w)) {
+      /* downhill breakdance-slide or skydive: js/move/tricks.js */
+    } else if (b.state === 'zip' && Zip) {
+      Zip.stepZip(this, dt, w, g); // on a zip line: js/move/zip.js
     } else if (this.blade && (w.blade || b.state === 'blade') && this.blade.step(this, dt, w)) {
       /* on rollerblades: js/move/blade.js, there once the mode was chosen */
-    } else if (Skin && this.world.skins.length && Skin.step(this, dt, w)) {
+    } else if (!this.animal && Skin && this.world.skins.length && Skin.step(this, dt, w)) {
       /* on a cliff, or on the way to one */
-    } else if (Web && (w.web || b.flew || b.state === 'web') && Web.step(this, dt, w)) {
+    } else if (!this.animal && Web && (w.web || b.flew || b.state === 'web') && Web.step(this, dt, w)) {
       /* on a line, or flying from one to the next */
     } else if (FOOTED.has(b.state)) {
+      if (b.state === 'line' && b.surf?.half < 0.2) alongWire(b, b.surf, w, dt); // a tightrope or a wire walk: the stick follows it
       if (athlete) A.stepFooted(this, dt, w);
       else this.stepFooted(dt, w);
     } else if (SCRIPTED.has(b.state)) stepAct(this, dt, w);
@@ -359,7 +396,8 @@ export class Rules {
       else this.stepAir(dt, w, g);
     } else if (b.state === 'climb') stepClimb(this, dt, w);
     else if (b.state === 'swing') stepSwing(this, dt, w, g);
-    if (athlete && this.world.real) {
+    if (athlete && this.world.real && !b.bounce && b.state !== 'zip') {
+      // not in a trampoline's bed as it gives (js/move/circus.js), nor hanging from a zip line
       WAS.x = x0;
       WAS.y = y0;
       WAS.z = z0;
@@ -689,7 +727,7 @@ export class Rules {
     }
     tell('feet');
     b.state = this.footState(sup.surf);
-    const onSmall = sup.surf && (sup.surf.kind === 'obs' || (sup.surf.kind === 'span' && !sup.surf.net));
+    const onSmall = sup.surf && (sup.surf.kind === 'obs' || isBalanceSpan(sup.surf));
     if (onSmall && b.fromJump && b.airT > K.precisionAir) {
       this.move('precision');
       if (w.mag < 0.3) b.vel.set(0, 0, 0);

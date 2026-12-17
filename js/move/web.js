@@ -81,6 +81,40 @@ const lowest = (W, x, z, dir, far) => {
   return y;
 }; // the highest ground along the way
 
+// Steep terrain cliff faces & ridges: scan forward fan rays so Spider mode web-slings off cliffs everywhere,
+// even on sites whose cliffs come from the heightmap rather than world.skins.
+const CLIFF_ANGLES = [0, 0.28, -0.28, 0.58, -0.58, 0.9, -0.9, 1.25, -1.25];
+const CLIFF_DISTS = [6, 12, 18, 25, 33, 42];
+function eachCliff(W, x, y, z, dir, fn) {
+  if (!W.terrainY) return;
+  const eps = 1.1;
+  for (let ai = 0; ai < CLIFF_ANGLES.length; ai++) {
+    const a = CLIFF_ANGLES[ai],
+      ca = Math.cos(a),
+      sa = Math.sin(a),
+      rx = dir.x * ca + dir.z * sa,
+      rz = dir.z * ca - dir.x * sa;
+    for (let di = 0; di < CLIFF_DISTS.length; di++) {
+      const dist = CLIFF_DISTS[di],
+        qx = x + rx * dist,
+        qz = z + rz * dist,
+        ty = W.terrainY(qx, qz);
+      if (!Number.isFinite(ty) || ty < y + WEB.up[0] - 0.8) continue;
+      // Local slope gradient to confirm this is a real cliff wall / steep ridge rather than gently rolling meadow
+      const gx = (W.terrainY(qx + eps, qz) - W.terrainY(qx - eps, qz)) / (2 * eps),
+        gz = (W.terrainY(qx, qz + eps) - W.terrainY(qx, qz - eps)) / (2 * eps),
+        slope = Math.hypot(gx, gz);
+      const highRim = ty - y > 8.5 && slope > 0.28;
+      if (slope < 0.48 && !highRim) continue;
+      // Anchor on the cliff wall/lip at an ideal swing height, nudged slightly off the rock face toward the player
+      const ay = clamp(ty - 0.3, y + WEB.up[0], y + WEB.up[1] + 3);
+      const nx = slope > 0.05 ? -gx / slope : -rx,
+        nz = slope > 0.05 ? -gz / slope : -rz;
+      fn(qx + nx * 0.45, ay, qz + nz * 0.45, slope);
+    }
+  }
+}
+
 // Where the next line holds: ahead, a little to one side, high, and not twice on the same tree. → { id, a, ahead, side, floor } or null
 export function pick(R, dir, lift = 0, trees = true) {
   const b = R.body,
@@ -91,7 +125,8 @@ export function pick(R, dir, lift = 0, trees = true) {
     speed = hsp(b.vel),
     best = { cost: Infinity },
     run = 10.5 + 0.2 * speed,
-    was = b.lastWeb;
+    was = b.lastWeb,
+    cliffReach = Math.max(WEB.reach, 46);
   if (MORE.places)
     MORE.places(R, dir, y, (p, free, cost) => {
       // on rock: anywhere ahead and above, best at an edge, and not through it
@@ -108,11 +143,35 @@ export function pick(R, dir, lift = 0, trees = true) {
           cost +
           (was && Math.hypot(p.x - was.x, p.z - was.z) < 3 ? 3 : 0) +
           (was && side * was.side > 0 ? 0.4 : 0);
-      if (ahead < 2 || up < WEB.up[0] || Math.hypot(ahead, off, up) > WEB.reach || c >= best.cost) return;
+      if (ahead < 1.5 || up < WEB.up[0] || Math.hypot(ahead, off, up) > cliffReach || c >= best.cost) return;
       const floor = lowest(W, x, z, dir, Math.min(free, 2 * ahead));
       if (p.y - floor - WEB.grip - WEB.clear < WEB.least) return;
       Object.assign(best, { cost: c, id: 'rock', ahead, side, floor, r: 0, x: p.x, y: p.y, z: p.z });
     });
+  eachCliff(W, x, y, z, dir, (cx, cy, cz, slope) => {
+    const dx = cx - x,
+      dz = cz - z,
+      ahead = dx * dir.x + dz * dir.z,
+      side = dx * dir.z - dz * dir.x,
+      up = cy - y,
+      off = Math.abs(side);
+    if (ahead < 2.0 || up < WEB.up[0] || Math.hypot(ahead, off, up) > cliffReach) return;
+    const steepBonus = -Math.min(1.1, (slope - 0.45) * 0.7);
+    const c =
+      ((ahead - run) / 7) ** 2 +
+      ((off - 5.5) / (off < 5.5 ? 4.5 : 8)) ** 2 +
+      ((up - 12) / 7) ** 2 +
+      steepBonus +
+      (was && Math.hypot(cx - was.x, cz - was.z) < 3.8 ? 3.5 : 0) +
+      (was && side * was.side > 0 ? 0.35 : 0);
+    if (c >= best.cost) return;
+    const floor = Math.min(
+      b.pos.y,
+      W.terrainY(x + dir.x * Math.min(12, ahead * 0.6), z + dir.z * Math.min(12, ahead * 0.6)),
+    );
+    if (cy - floor - WEB.grip - WEB.clear < WEB.least) return;
+    Object.assign(best, { cost: c, id: 'cliff', ahead, side, floor, r: 0, x: cx, y: cy, z: cz });
+  });
   if (trees)
     eachTree(W, x, z, WEB.reach, (id, foot, H, at) => {
       const h = Math.min(H, y + WEB.up[1] - foot);

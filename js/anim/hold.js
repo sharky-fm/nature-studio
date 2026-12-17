@@ -168,7 +168,16 @@ export function hands(A, I, dt, snap, changed) {
     }
     const far = Math.hypot(tx - G.p[a], ty - G.p[a + 1], tz - G.p[a + 2]) - (rig.upperArm + rig.foreArm) * 0.97; // the shoulder gives a little toward a far hold
     if (far > 0) {
-      aim(rig, O, G, cl, tx - G.p[cl * 3], ty - G.p[cl * 3 + 1], tz - G.p[cl * 3 + 2], clamp(far * 2.2, 0, 0.45));
+      aim(
+        rig,
+        O,
+        G,
+        cl,
+        tx - G.p[cl * 3],
+        ty - G.p[cl * 3 + 1],
+        tz - G.p[cl * 3 + 2],
+        A.b.state === 'climb' ? clamp(far * 3, 0, 0.7) : clamp(far * 2.2, 0, 0.45),
+      );
       refresh(rig, O, G, arm);
     }
     // the elbow goes round the arm toward its side at the speed of an elbow: it never jumps from one side to the other

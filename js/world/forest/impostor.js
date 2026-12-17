@@ -1,3 +1,4 @@
+import { patchShader } from '../../render/hooks.js';
 // The far pictures of the trees: every archetype seen from four heights, drawn once on the graphics card at load into
 // one atlas (colour and normal), so the far trees are always pictures of the very models that stand near by.
 // The colour's alpha is the share of the spot that is covered. The normal's alpha: 0 = bark, 0.5 to 1 = leaf, and how open it hangs. Colour is stored as its square root (dark greens keep their steps). The last step spreads the colour of the leaves
@@ -64,9 +65,13 @@ export function bakeFar(renderer, models, maps, leavesOn = true, into = null) {
   const leafM = shader(1),
     twigM = shader(0),
     barkM = Object.fromEntries(Object.entries(BARK_LAYER).map(([k, l]) => [k, shader(0, l)]));
-  twigM.fragmentShader = FRAG.replace('texture(uMap, vU)', 'texture(uMap, vU, -1.0)').replace(
-    'uLeaf > 0.5 && c.a < 0.50',
-    'c.a * 1.5 < fract(sin(dot(gl_FragCoord.xy + vU * 731.0, vec2(12.9898, 78.233))) * 43758.5453)',
+  twigM.fragmentShader = patchShader(
+    FRAG,
+    ['texture(uMap, vU)', 'texture(uMap, vU, -1.0)'],
+    [
+      'uLeaf > 0.5 && c.a < 0.50',
+      'c.a * 1.5 < fract(sin(dot(gl_FragCoord.xy + vU * 731.0, vec2(12.9898, 78.233))) * 43758.5453)',
+    ],
   );
   const copy = newMat('treeBake', {
     vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',

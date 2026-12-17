@@ -4,6 +4,7 @@ import * as TH from '../../th-model.js';
 import { TYPES, normalizeParams } from '../../scene-format.js';
 import { ctx } from '../../ctx.js';
 import { renderObsTab, renderCourseTab } from './parkour.js';
+import { renderPlantTab } from '../../design/plants-edit.js';
 import { evalComp, rebuildAll, rebuildComp } from '../../design/components.js';
 import { $, toast, showHint } from '../dom.js';
 import { commit, newId } from '../../design/edits.js';
@@ -72,6 +73,14 @@ export function renderItemTab(body) {
     const o = (ctx.design.obstacles || []).find((x) => x.id === ctx.sel.obs);
     if (o) return renderObsTab(body, o);
   }
+  if (ctx.sel.plant) {
+    const p = (ctx.design.plants || []).find((x) => x.id === ctx.sel.plant);
+    if (p) return renderPlantTab(body, p);
+  }
+  if (ctx.sel.build && !ctx.sel.comp && !CLASSIC.value) {
+    const r = NEW.findStructure(ctx.sel.build); // a KonstruktJS structure (js/design/structures-edit.js)
+    if (r) return void NEW.renderBuildTab(body, r);
+  }
   if (ctx.sel.course) return renderCourseTab(body);
   const c = ctx.sel.comp && ctx.design.components.find((x) => x.id === ctx.sel.comp);
   if (!c) {
@@ -106,13 +115,20 @@ export function renderItemTab(body) {
           ['Deck 3.4 m', { w: 3.4, l: 3.4 }],
           ['Big 4.8 m', { w: 4.8, l: 4.8 }],
         ]
-      : c.type === 'swing'
+      : T.way
         ? [
-            ['Gentle 35°', { startDeg: 35, releaseDeg: 18 }],
-            ['Medium 48°', { startDeg: 48, releaseDeg: 26 }],
-            ['Big arc 62°', { startDeg: 62, releaseDeg: 34 }],
+            ['Front edge', { edge: 'front' }],
+            ['Right edge', { edge: 'right' }],
+            ['Back edge', { edge: 'back' }],
+            ['Left edge', { edge: 'left' }],
           ]
-        : [];
+        : c.type === 'swing'
+          ? [
+              ['Gentle 35°', { startDeg: 35, releaseDeg: 18 }],
+              ['Medium 48°', { startDeg: 48, releaseDeg: 26 }],
+              ['Big arc 62°', { startDeg: 62, releaseDeg: 34 }],
+            ]
+          : [];
   body.innerHTML = !CLASSIC.value
     ? NEW.itemView(c, ev, { presets, testable })
     : `<h2>${ICONS[c.type] || ''}<span>${esc(c.label || T.title)}</span></h2>

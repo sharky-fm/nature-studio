@@ -41,7 +41,10 @@ export async function lookAhead(name) {
     return;
   }
   if (ctx.ahead !== mine) return;
-  const own = (await mine.places.catch(() => [])).some((p) => p.name === name);
+  const home = fetch('sites/private-places.json') // the places that stay at home (js/region/index.js) bring their files along too
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => []),
+    own = [...(await mine.places.catch(() => [])), ...(await home)].some((p) => p.name === name);
   if (ctx.ahead !== mine) return; // a place of the app's own has its files with it (js/world/site.js dataOf)
   const at = encodeURIComponent(name) + '/',
     from = own ? 'sites/' : undefined,

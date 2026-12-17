@@ -1,7 +1,9 @@
-// Breakdance mode in the page: the strip of moves, the keys and the gamepad, the beat, the board under him. What he does is in js/move/break.js
-// (rules) and js/anim/break.js (poses). Loaded by the mode's enter (js/move/modes.js), never before.
+// Breakdance mode in the page: the menu of moves (js/move/break-menu.js), the keys and the gamepad, the beat, the board under him. What he does is in
+// js/move/break.js (rules) and js/anim/break.js (poses). Loaded by the mode's enter (js/move/modes.js), never before.
 //   1 to 9 and 0, Z X B N   a move, V the flare with the legs as they were recorded      the same again   faster      G   freestyle      T   the beat on or off      Space   up, and walk on
-//   gamepad: cross left and right choose, X or the cross down does it, Y freestyle, LB and RB the move before and after, A up
+//   gamepad, MIDI pads, a joystick: js/move/devices/ (the table of what each button does: js/move/devices/map.js), through `dancer` below:
+//     the cross up and down the category, left and right the move in it, X does it, Y freestyle, LB and RB the move before and after,
+//     B held keeps the move going, LT the beat, A up. Pads: js/move/devices/instrument.js
 import * as THREE from 'three';
 import { ctx } from '../ctx.js';
 import { onFrame, ORDER } from '../loop.js';
@@ -9,24 +11,29 @@ import { newMat } from '../render/materials.js';
 import { setShadows } from '../render/shadows.js';
 import { canvasTexture } from './break-look.js';
 import { openBook } from './break-book.js';
-import { BREAK, makeDance } from './break.js';
+import { BREAK, makeDance, beatAt, bpmOf } from './break.js';
+import { sortMoves } from './break-kinds.js';
+import { makeMenu } from './break-menu.js';
 import { Beat } from './break-beat.js';
+import { likedNow } from '../library/favourites.js';
 
-const KEEP = 'nature-studio:break-beat',
-  KIND = { top: 'Standing', floor: 'Footwork', power: 'Power', freeze: 'Freeze', up: 'Up' };
+const KEEP = 'nature-studio:break-beat';
 let m = null,
   on = false,
-  bar = null,
+  menu = null,
   book = null,
   dance = null,
   n = 0,
   last = '',
   beat = null,
   board = null,
-  seen = '',
-  was = {},
-  mark = 0,
-  hooked = false;
+  hooked = false,
+  kinds = [], // the moves by category, as the menu has them
+  cat = 0,
+  pick = 0, // the category and the move in it that a device marks
+  marked = 0, // until when (s, page clock) the mark shows on the menu
+  play = { hold: false, energy: null, flow: null, bpm: null }, // what a device adds to a press (js/move/break.js flags)
+  once = ''; // a flag for one press only
 const kept = () => {
   try {
     return localStorage.getItem(KEEP) !== '0';
@@ -34,7 +41,7 @@ const kept = () => {
     return true;
   }
 };
-const strip = () => book.moves.filter((M) => !M.extra); // the others have a key only
+const strip = () => book.moves.filter((M) => !M.extra); // the round of moves of LB and RB; the others have a key only
 const figure = (M) =>
   `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${M.icon}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${M.head[0]}" cy="${M.head[1]}" r="${M.head[2]}" fill="currentColor"/></svg>`;
 
@@ -59,6 +66,7 @@ export async function enter(mover) {
   const P = m.animator?.P;
   if (P && !P.dancer) P.dancer = await (await import('../anim/break.js')).join(P); // the poses too, so that the first tap finds him ready
   if (!on) return;
+  kinds = sortMoves(book);
   dance ||= makeDance(book);
   m.rules.dance = dance;
   beat ||= new Beat();
@@ -80,7 +88,7 @@ export function leave() {
   if (m.rules.dance === dance) m.rules.dance = null;
   m.pad.dance = null;
   beat?.stop();
-  if (bar) bar.hidden = true;
+  menu?.hide();
   if (board) board.group.visible = false;
   bare(null);
   if (m.body && m.animator) m.view.cut(m.body);
@@ -91,7 +99,14 @@ function press(id) {
     n++;
     last = id;
   }
-  m.pad.dance = `${n}:${last}:${beat?.on ? 'b' : ''}`;
+  const f =
+    (beat?.on || ctx.battleBeat ? 'b' : '') + // in a battle the battle's beat plays (js/net/battle.js)
+    (play.hold ? 'h' : '') +
+    (play.energy != null ? 'e' + play.energy : '') +
+    (once || (play.flow != null ? 'f' + play.flow : '')) +
+    (play.bpm && !ctx.battleBeat ? 't' + play.bpm : ''); // a battle keeps its own tempo
+  once = '';
+  m.pad.dance = `${n}:${last}:${f}`;
 }
 function ask(id) {
   if (!m.body) {
@@ -101,40 +116,88 @@ function ask(id) {
   }
   m.ui.pick?.(false);
   press(id);
-  const i = strip().findIndex((x) => x.id === id);
-  if (i >= 0) mark = i;
+  kinds.forEach((K, c) => {
+    const j = K.moves.findIndex((x) => x.id === id);
+    if (j >= 0) [cat, pick] = [c, j];
+  });
   if (beat?.on) beat.wake();
 }
 
-// ---------------------------------------------------------------- the strip
+// ---------------------------------------------------------------- what devices do here (js/move/devices/devices-page.js)
+const digit = (v) => (v == null ? null : Math.max(0, Math.min(9, Math.round(v * 9))));
+export const dancer = {
+  on: () => on && !!book && !!m?.on,
+  kinds: () => kinds,
+  // a move, as from the menu; energy 0..1 (how hard a pad was hit), hold (the pad is held), quick (two pads together)
+  ask(id, { energy = null, hold = false, quick = false } = {}) {
+    if (!dancer.on()) return;
+    play.energy = digit(energy);
+    play.hold = !!hold;
+    if (quick) once = 'f9';
+    ask(id);
+    if (id !== 'free') menu?.reveal(id);
+  },
+  // change what goes with the press he is in, without a new press: { hold, energy 0..1, flow 0..1, bpm }
+  set(o) {
+    if (!dancer.on()) return;
+    if ('hold' in o) play.hold = !!o.hold;
+    if ('energy' in o) play.energy = digit(o.energy);
+    if ('flow' in o) play.flow = digit(o.flow);
+    if ('bpm' in o) play.bpm = o.bpm;
+    press('');
+  },
+  bpm: () => play.bpm || bpmOf(m?.rules),
+  beatNow: () => (m ? beatAt(m.rules, m.simT + (m.rules.beatShift || 0)) : 0),
+  beat: () => dancer.on() && turnBeat(),
+  free: () => dancer.on() && ask('free'),
+  // the mark: a category up or down (dc), a move in it left or right (dm); it shows on the menu
+  nav(dc, dm) {
+    if (!dancer.on() || !kinds.length) return;
+    if (dc) {
+      cat = (cat + dc + kinds.length) % kinds.length;
+      pick = Math.min(pick, kinds[cat].moves.length - 1);
+    }
+    if (dm) pick = (pick + dm + kinds[cat].moves.length) % kinds[cat].moves.length;
+    marked = performance.now() + 4000;
+    menu?.reveal(dancer.marked());
+    show();
+  },
+  marked: () => kinds[cat]?.moves[pick]?.id || '',
+  doMark() {
+    if (dancer.on() && dancer.marked()) dancer.ask(dancer.marked());
+  },
+  // the move before or after the one he is going to, in the round of moves
+  step(by) {
+    if (!dancer.on()) return;
+    const S = strip(),
+      N = S.length,
+      at = S.findIndex((x) => x.id === (m.body?.brk?.goal || ''));
+    dancer.ask(S[(at + by + N) % N].id);
+  },
+  state: () => {
+    const D = m?.body?.brk;
+    return { now: D ? D.move : '', next: D && !D.arrived ? D.goal : '', queue: D ? D.queue : [], free: !!D?.free };
+  },
+};
+ctx.dancer = dancer; // for js/move/devices/devices-page.js, which does not load this file itself
+
+// ---------------------------------------------------------------- the menu (js/move/break-menu.js)
 function draw() {
-  if (!bar) {
-    bar = document.createElement('div');
-    bar.id = 'breakbar';
-    bar.setAttribute('role', 'toolbar');
-    bar.setAttribute('aria-label', 'Moves');
-    m.ui.dom.append(bar);
-    bar.innerHTML = `<div class="set">${strip()
-      .map(
-        (M) =>
-          `<button data-move="${M.id}" class="${M.kind}" title="${M.label} (${KIND[M.kind]}), key ${M.key.toUpperCase()}">${figure(M)}<span>${M.label.replace(' freeze', '')}</span><kbd>${M.key.toUpperCase()}</kbd></button>`,
-      )
-      .join(
-        '',
-      )}</div><div class="extra"><button data-move="free" aria-pressed="false" title="A set that goes on by itself, key G">Freestyle<kbd>G</kbd></button><button data-beat aria-pressed="false" title="A beat of 110, key T">Beat<kbd>T</kbd></button></div>`;
-    for (const b of bar.querySelectorAll('[data-move]'))
-      b.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        ask(b.dataset.move);
-      }); // on the way down: a beat waits for nobody
-    for (const b of bar.querySelectorAll('[data-move]'))
-      b.addEventListener('click', (e) => {
-        if (e.detail === 0) ask(b.dataset.move);
-      }); // a keyboard's or a screen reader's press
-    bar.querySelector('[data-beat]').onclick = () => turnBeat();
+  if (menu && menu.liked !== likedNow()) {
+    menu.el.remove(); // liked moves came or went in the Move library: the menu is made again with them
+    document.getElementById('breakfan')?.remove();
+    menu = null;
   }
-  bar.hidden = false;
-  seen = '';
+  menu ||= makeMenu({
+    dom: m.ui.dom,
+    book,
+    ask,
+    beat: () => turnBeat(),
+    figure,
+    battle: () => import('../net/together.js').then((N) => N.battle()).then((B) => B.openHere()),
+  });
+  menu.liked = likedNow();
+  menu.unhide();
   show();
 }
 function turnBeat() {
@@ -147,27 +210,21 @@ function turnBeat() {
   press('');
   if (beat.on) beat.wake();
   else beat.stop();
-  seen = '';
   show();
 }
 function show() {
   // the one he is in is lit, the one he is on his way to is marked, what waits has its number
-  const D = m.body?.brk,
-    now = D ? (D.arrived ? D.move : D.move) : '',
-    next = D && !D.arrived ? D.goal : '',
-    key = `${now} ${D?.arrived} ${next} ${D?.queue.join()} ${D?.free} ${beat.on} ${D ? D.pace : 0} ${mark * was.pad}`;
-  if (key === seen) return;
-  seen = key;
-  for (const b of bar.querySelectorAll('.set button')) {
-    const id = b.dataset.move,
-      q = D ? D.queue.indexOf(id) : -1;
-    b.classList.toggle('on', id === now && (D?.arrived || !next));
-    b.classList.toggle('next', id === next);
-    b.classList.toggle('mark', !!was.pad && strip()[mark]?.id === id);
-    b.dataset.q = q >= 0 ? q + 1 : id === now && D?.arrived && D.pace ? '»'.repeat(D.pace) : '';
-  }
-  bar.querySelector('[data-move=free]').setAttribute('aria-pressed', !!D?.free);
-  bar.querySelector('[data-beat]').setAttribute('aria-pressed', beat.on);
+  const D = m.body?.brk;
+  menu.show({
+    now: D ? D.move : '',
+    next: D && !D.arrived ? D.goal : '',
+    arrived: !!D?.arrived,
+    queue: D ? D.queue : [],
+    pace: D ? D.pace : 0,
+    free: !!D?.free,
+    beatOn: beat.on,
+    mark: performance.now() < marked ? dancer.marked() : '',
+  });
 }
 
 // ---------------------------------------------------------------- keys, gamepad, every frame
@@ -191,8 +248,10 @@ function hook() {
         return;
       const k = e.key.toLowerCase(),
         M = book.moves.find((x) => x.key === k);
-      if (M) ask(M.id);
-      else if (k === 'g') ask('free');
+      if (M) {
+        ask(M.id);
+        menu?.reveal(M.id); // its category opens, so that he sees it lit
+      } else if (k === 'g') ask('free');
       else if (k === 't') turnBeat();
       else return;
       e.preventDefault();
@@ -219,40 +278,12 @@ function hook() {
     ORDER.last,
   );
 }
-function pad() {
-  let g = null;
-  for (const p of navigator.getGamepads?.() || [])
-    if (p && p.connected !== false && p.axes?.length >= 2) {
-      g = p;
-      break;
-    }
-  was.pad = g ? 1 : 0;
-  if (!g) return;
-  const down = (i) => !!g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.4),
-    tap = (i) => {
-      const d = down(i),
-        t = d && !was[i];
-      was[i] = d;
-      return t;
-    },
-    S = strip(),
-    N = S.length;
-  const step = tap(15) - tap(14);
-  if (step) mark = (mark + step + N) % N;
-  if (tap(2) | tap(13)) ask(S[mark].id);
-  if (tap(3)) ask('free');
-  const by = tap(5) - tap(4);
-  if (by) {
-    const at = S.findIndex((x) => x.id === (m.body?.brk?.goal || ''));
-    ask(S[(at + by + N) % N].id);
-  }
-}
 function frame(dt) {
-  pad();
   show();
   const b = m.body,
     D = b?.brk;
-  beat.tick(m, !!D && !m.paused);
+  beat.tick(m, !!D && !m.paused && !ctx.battleBeat);
+  if (D && D.beat !== (beat.on || !!ctx.battleBeat)) press(''); // a battle's beat came or went: the steps lock to it too
   // ---- the board: it comes up out of the ground where he dances, the next one before he has left the last
   if (D && !D.floor.deck && !(D.floor.flat && m.api.site?.()?.name === 'plane')) {
     board ||= new Board(m.group);

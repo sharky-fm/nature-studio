@@ -7,6 +7,8 @@
 //   round   a stump or a boulder, as high in every direction as its picture (js/world/prop-shapes.js)
 //   fence   a thin thing that stands: a wall, a rail, a post, the hand rope of a bridge
 //   lid     a flat thing with air under it: boards, a net, a roof.  kind 'branch' (it is ducked under like one), lid: true, over(x, z), under(x, z)
+//   block   a building: its outline, the tops of its walls and its roof (a real place's houses, js/world/real/village.js); kind 'house'.
+//           Nobody walks through its walls; one may stand on its roof
 import * as TH from '../th-model.js';
 import { SHAPES } from '../world/prop-shapes.js';
 import { LEAN_TOP, radiusAt } from '../world/forest/plan.js';
@@ -96,6 +98,11 @@ export function bole(t, y, o = {}) {
     o.x = t.x;
     o.z = t.z;
     o.r = TH.trunkRadius(t.A, clamp(y, 0, t.top));
+    if (t.lean) {
+      const h = clamp(y, 0, t.lean.h);
+      o.x += t.lean.x * h;
+      o.z += t.lean.z * h;
+    } // a ladder leans against its floor (js/treehouse/ways.js)
     return o;
   }
   const f = t.f,
@@ -441,6 +448,130 @@ export function lid(id, cx, cz, far, edge, under, over, topMax, botMin, { stand 
     : () => null;
   return done(c);
 }
+// A building: o its outline [x, z, ...] (either way round), g the ground at its foot, t the top of its wall at each corner, r its roof
+// as triangles [x, y, z] * 3 ... (scene metres, as village.json has them). near(): d to the outline (less than 0 inside), the way
+// out at a right angle to the nearest wall; y0 its foot, y1 the top of the wall there, or of the roof over a point inside.
+export function block(id, o, g, t, r, more = {}) {
+  const N = o.length / 2,
+    O = Float64Array.from(o),
+    T = Float64Array.from(t),
+    Rf = Float64Array.from(r);
+  let x0 = Infinity,
+    x1 = -Infinity,
+    z0 = Infinity,
+    z1 = -Infinity,
+    top = g;
+  for (let i = 0; i < N; i++) {
+    x0 = Math.min(x0, O[2 * i]);
+    x1 = Math.max(x1, O[2 * i]);
+    z0 = Math.min(z0, O[2 * i + 1]);
+    z1 = Math.max(z1, O[2 * i + 1]);
+    top = Math.max(top, T[i]);
+  }
+  for (let k = 1; k < Rf.length; k += 3) top = Math.max(top, Rf[k]);
+  const cx = (x0 + x1) / 2,
+    cz = (z0 + z1) / 2,
+    inside = (x, z) => {
+      if (x < x0 || x > x1 || z < z0 || z > z1) return false;
+      let c = false;
+      for (let i = 0, j = N - 1; i < N; j = i++) {
+        const xi = O[2 * i],
+          zi = O[2 * i + 1],
+          xj = O[2 * j],
+          zj = O[2 * j + 1];
+        if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+      }
+      return c;
+    },
+    // the roof over a point: the highest of its triangles there (none: the highest wall top)
+    roof = (x, z) => {
+      let y = -Infinity;
+      for (let k = 0; k < Rf.length; k += 9) {
+        const ax = Rf[k],
+          az = Rf[k + 2],
+          bx = Rf[k + 3] - ax,
+          bz = Rf[k + 5] - az,
+          qx = Rf[k + 6] - ax,
+          qz = Rf[k + 8] - az,
+          px = x - ax,
+          pz = z - az,
+          den = bx * qz - bz * qx;
+        if (Math.abs(den) < 1e-9) continue;
+        const u = (px * qz - pz * qx) / den,
+          v = (bx * pz - bz * px) / den;
+        if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+        y = Math.max(y, Rf[k + 1] + (Rf[k + 4] - Rf[k + 1]) * u + (Rf[k + 7] - Rf[k + 1]) * v);
+      }
+      return y > -Infinity ? y : top;
+    };
+  const c = {
+    id,
+    o: { id, kind: 'house' },
+    kind: 'house',
+    vaultable: false,
+    small: false,
+    ...more,
+    R: 0,
+    r: 0,
+    cx,
+    cz,
+    far: hyp(x1 - x0, z1 - z0) / 2 + 0.01,
+    topMax: top,
+    botMin: g - 1,
+  };
+  c.near = (x, z, o = {}) => {
+    let best = Infinity,
+      qx = x,
+      qz = z,
+      wt = g;
+    for (let i = 0, j = N - 1; i < N; j = i++) {
+      const ax = O[2 * j],
+        az = O[2 * j + 1],
+        ex = O[2 * i] - ax,
+        ez = O[2 * i + 1] - az,
+        L2 = ex * ex + ez * ez,
+        u = L2 > 1e-12 ? clamp(((x - ax) * ex + (z - az) * ez) / L2, 0, 1) : 0,
+        px = ax + ex * u,
+        pz = az + ez * u,
+        d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+      if (d2 < best) {
+        best = d2;
+        qx = px;
+        qz = pz;
+        wt = T[j] + (T[i] - T[j]) * u;
+      }
+    }
+    const d = Math.sqrt(best),
+      inn = inside(x, z);
+    o.d = inn ? -d : d;
+    if (d > 1e-6) {
+      o.nx = ((x - qx) / d) * (inn ? -1 : 1);
+      o.nz = ((z - qz) / d) * (inn ? -1 : 1);
+    } else {
+      o.nx = x - cx;
+      o.nz = z - cz;
+      const l = hyp(o.nx, o.nz) || 1;
+      o.nx /= l;
+      o.nz /= l;
+    }
+    o.u = 0;
+    o.r = 0;
+    o.qx = qx;
+    o.qz = qz;
+    o.y0 = g - 1;
+    o.y1 = inn ? Math.max(wt, roof(x, z)) : wt;
+    return o;
+  };
+  c.span = (d, n, o = []) => {
+    if (d > 1e-3) return null;
+    o[0] = n.y0;
+    o[1] = n.y1;
+    return o;
+  };
+  c.top = (x, z) => (inside(x, z) ? roof(x, z) : null);
+  return done(c);
+}
+
 // the outline of a rectangle w x l, turned by yaw as three.js turns a mesh
 export function rectEdge(cx, cz, yaw, w, l) {
   const s = Math.sin(yaw),

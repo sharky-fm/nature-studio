@@ -31,6 +31,7 @@ const UNDER = {
   log: 'wood',
   stump: 'wood',
   rock: 'stone',
+  block: 'stone', // a wall of stone (js/parkour.js, 2026-12-17)
   net: 'cloth',
   rope: 'cloth',
 };
@@ -113,7 +114,7 @@ export class Instrument {
     const s = this.ac.createBufferSource();
     s.buffer = buffer;
     s.loop = true;
-    s.loopEnd = buffer.loopEnd;
+    s.loopEnd = buffer.loopEnd || buffer.duration;
     s.start(0, Math.random() * 2);
     return s;
   }
@@ -130,7 +131,7 @@ export class Instrument {
     return g;
   }
   async load() {
-    const all = [...new Set(Object.values(FAMILY).flat())];
+    const all = [...new Set([...Object.values(FAMILY).flat(), 'brook', 'rush'])]; // running water: tools/assets/brook.py
     await Promise.all(
       all.map(async (n) => {
         try {
@@ -204,6 +205,7 @@ export class Instrument {
   }
   // a short scrape of filtered noise: a hand on bark, a shoe that slips
   scrape({ pos, gain = 0.2, f = 1500, q = 0.9, T = 0.22, at = 0 }) {
+    if (![gain, f, q, T, at].every(Number.isFinite)) return; // a number that is not one would throw in the audio graph
     const t = this.ac.currentTime + at,
       s = this.ac.createBufferSource(),
       g = this.gain(0),
@@ -295,62 +297,30 @@ export class Instrument {
     b.loopEnd = seconds - 0.2;
     return b;
   }
-  // a creek over stones: a soft rush, and bubbles, each a short falling ring whose note rises a little. No two ears alike.
-  stream(seconds, perSecond) {
-    const sr = this.ac.sampleRate,
-      n = Math.floor(seconds * sr),
-      b = this.ac.createBuffer(2, n, sr);
-    for (let c = 0; c < 2; c++) {
-      const d = b.getChannelData(c);
-      let y = 0,
-        z = 0;
-      for (let i = 0; i < n; i++) {
-        const x = Math.random() * 2 - 1;
-        y += (x - y) * 0.11;
-        z += (y - z) * 0.02;
-        d[i] = (y - z) * 0.16;
-      }
-      for (let k = 0; k < seconds * perSecond; k++) {
-        const f = 420 * 2 ** (rnd(0, 1) ** 1.3 * 2.1),
-          T = rnd(0.018, 0.06) * (900 / f) ** 0.4,
-          v = 0.16 * Math.random() ** 2.2 + 0.012,
-          up = rnd(0.05, 0.5),
-          m = Math.floor(T * 5 * sr),
-          at = Math.floor(Math.random() * n);
-        let ph = 0;
-        for (let i = 0; i < m; i++) {
-          const t = i / sr;
-          ph += (2 * Math.PI * f * (1 + (up * t) / (T * 5))) / sr;
-          d[(at + i) % n] += Math.sin(ph) * v * Math.exp(-t / T) * Math.min(1, i / 40);
-        }
-      }
-    }
-    b.loopEnd = seconds;
-    return b;
-  }
   // What is round the listener: leaves 0..1 (how much of the sky the crowns close within 20 m), over 0..1 (right above),
   // water 0..1 (1 = standing at it), pan -1..1 (which side it is on), fall 0..1 (how steeply it runs).
   around({ leaves, over, water = 0, pan = 0, fall = 0 }) {
     Object.assign(this.wood, { leaves, over, water, pan, fall });
     if (!this.amb) return;
-    if (water > 0.01 && !this.creek) {
-      // made when one first comes near: two loops of different length, so that the pair never repeats
+    if (water > 0.01 && !this.creek && this.buf.brook && this.buf.rush) {
+      // when one first comes near: the rush of all of it and a little babble, two loops of different length, so that the pair never repeats
       const W = (this.creek = {
         gain: this.gain(0),
         pan: this.ac.createStereoPanner(),
         cut: this.filter('lowpass', 2000, 0.4),
       });
       W.gain.connect(W.cut).connect(W.pan).connect(this.amb.gain);
-      for (const [T, n, v] of [
-        [7.3, 26, 1],
-        [11.9, 13, 0.8],
+      for (const [name, v] of [
+        ['rush', 1],
+        ['brook', 0.6],
       ])
-        this.loop(this.stream(T, n)).connect(this.gain(v)).connect(W.gain);
+        this.loop(this.buf[name]).connect(this.gain(v)).connect(W.gain);
     }
     if (this.creek) {
       const t = this.ac.currentTime,
         W = this.creek;
-      W.gain.gain.setTargetAtTime(0.46 * water ** 1.5 * (0.75 + 0.5 * fall), t, 0.6);
+      // by the water it is heard over the leaves (tests/audio-render.mjs)
+      W.gain.gain.setTargetAtTime(0.15 * water ** 1.5 * (0.75 + 0.5 * fall), t, 0.6);
       W.cut.frequency.setTargetAtTime(900 + 6500 * water, t, 0.6);
       W.pan.pan.setTargetAtTime(pan * 0.7, t, 0.5);
     }
@@ -638,8 +608,17 @@ export const HEAR = {
     }
   },
   kick(d) {
-    I.play('wood', { pos: d.pos, gain: 0.5, rate: 0.75 });
+    I.play(d.from === 'wall' ? 'stone' : 'wood', { pos: d.pos, gain: 0.5, rate: 0.75 });
     I.scrape({ pos: d.pos, gain: 0.2, f: 1300, T: 0.16 });
+  },
+  // a chain of parkour moves (js/move/combo.js): from the third move on, a soft note that climbs a step with every move of it
+  move(d) {
+    if (!(d.chain >= 3)) return;
+    const o = I.gain(1),
+      t = I.ac.currentTime + 0.02,
+      f = 660 * Math.pow(2, Math.min(d.chain - 3, 9) / 12);
+    o.connect(I.dry);
+    I.whistle(o, t, 0.12, f, f * 1.01, 0.03);
   },
   slide(d) {
     if (d.on === true) {
@@ -665,6 +644,7 @@ export const HEAR = {
     if (!hand && v < 0.3 && Math.random() < 0.5) I.scrape({ pos: d.pos, gain: 0.05, f: 1900, T: 0.12 });
   }, // on rock
   breath(d) {
+    if (!Number.isFinite(d.hard)) return; // swimming's breath ({ out }) has its own sound (js/move/swim-page.js); this is the climber's
     I.scrape({ pos: d.pos, gain: 0.05 + 0.1 * d.hard, f: 720, q: 0.9, T: 0.34 });
     I.scrape({ pos: d.pos, gain: 0.04 + 0.07 * d.hard, f: 480, q: 0.9, T: 0.4, at: 0.42 });
   }, // his arms give out
@@ -678,7 +658,7 @@ export const HEAR = {
 const under = (s) =>
   !s
     ? 'ground'
-    : s.kind === 'floor'
+    : s.kind === 'floor' || s.kind === 'ramp' || s.kind === 'helix'
       ? 'wood'
       : s.kind === 'span'
         ? s.net
@@ -841,7 +821,7 @@ function frame(dt, t) {
     gustT = 0;
     I.breathe(t);
   }
-  if (t > birdAt) birdAt = t + nextBird();
+  if (t > birdAt) birdAt = t + (ctx.place?.canopy ? 9 : nextBird()); // the rain forest has its own (js/world/rainforest/sound.js)
   if ((earT += dt) > 0.35) {
     earT = 0;
     I.around(placeRound(c.position, fwd));

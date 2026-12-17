@@ -1,4 +1,4 @@
-// What is selected (ctx.sel: one or two trees, or one component, obstacle or course part) and how it is shown.
+// What is selected (ctx.sel: one or two trees, or one component, obstacle, course part, plant or KonstruktJS structure (build)) and how it is shown.
 import { ctx } from '../ctx.js';
 import * as TH from '../th-model.js';
 import * as PK from '../parkour.js';
@@ -11,6 +11,8 @@ import { renderPanel } from '../ui/panels/index.js';
 import { disposeTree } from '../render/dispose.js';
 import { CLASSIC, NEW } from '../ui/flags.js';
 import { peekPanel } from '../ui/topbar.js';
+import { PLANT_SPECIES } from '../world/flora/catalog.js';
+import { getPlantGroup } from './plants-edit.js';
 
 export function drawSelection() {
   if (!CLASSIC.value) return drawMarks();
@@ -57,6 +59,16 @@ export function drawSelection() {
   const og = ctx.sel.obs && ctx.obsGroup.children.find((x) => x.userData.obsId === ctx.sel.obs);
   if (og) {
     const b = new THREE.Box3().setFromObject(og);
+    if (!b.isEmpty()) ctx.selGroup.add(new THREE.Box3Helper(b.expandByScalar(0.2), 0xffd27a));
+  }
+  const pg = ctx.sel.plant && getPlantGroup()?.children.find((x) => x.userData.plantId === ctx.sel.plant);
+  if (pg) {
+    const b = new THREE.Box3().setFromObject(pg);
+    if (!b.isEmpty()) ctx.selGroup.add(new THREE.Box3Helper(b.expandByScalar(0.18), 0x8fe88f));
+  }
+  const kg = ctx.sel.build && NEW.builtGroup?.(ctx.sel.build);
+  if (kg) {
+    const b = new THREE.Box3().setFromObject(kg);
     if (!b.isEmpty()) ctx.selGroup.add(new THREE.Box3Helper(b.expandByScalar(0.2), 0xffd27a));
   }
   showTrunks();
@@ -172,6 +184,20 @@ function drawMarks() {
   const og = ctx.sel.obs && ctx.obsGroup.children.find((x) => x.userData.obsId === ctx.sel.obs);
   const om = og && obstacleMark(ctx.design.obstacles.find((o) => o.id === ctx.sel.obs));
   if (om) ctx.selGroup.add(om);
+  const prec = ctx.sel.plant && (ctx.design.plants || []).find((p) => p.id === ctx.sel.plant);
+  if (prec) {
+    const spec = PLANT_SPECIES[prec.species];
+    const x = prec.at[0],
+      z = -prec.at[1];
+    const rad = (spec?.group === 'tree' ? 1.4 : spec?.group === 'shrub' ? 0.9 : 0.55) * (prec.scale || 1);
+    ctx.selGroup.add(NEW.groundRing(new THREE.Vector3(x, ctx.site.groundAtWorld(x, z), z), rad, PICKED));
+  }
+  const kg = ctx.sel.build && NEW.builtGroup(ctx.sel.build); // a KonstruktJS structure: corners round its meshes
+  if (kg) {
+    const parts = [];
+    kg.traverse((o) => o.isMesh && parts.push(o));
+    if (parts.length) ctx.selGroup.add(NEW.bodyCorners(parts, PICKED));
+  }
   showTrunks();
 }
 
@@ -199,6 +225,7 @@ export function selectTree(id, { asSecond = false, fly = true } = {}) {
   if (asSecond && ctx.sel.trees[0] && ctx.sel.trees[0] !== id) ctx.sel.trees = [ctx.sel.trees[0], id];
   else ctx.sel.trees = [id];
   ctx.sel.comp = null;
+  ctx.sel.build = null;
   ctx.tab = 'tree';
   if (fly) focusTree(ctx.site.trees.get(asSecond ? ctx.sel.trees[0] : id), asSecond ? ctx.site.trees.get(id) : null);
   drawSelection();
@@ -208,6 +235,7 @@ export function selectPair(h) {
   peekPanel();
   ctx.sel.trees = h.ids.slice();
   ctx.sel.comp = null;
+  ctx.sel.build = null;
   ctx.tab = 'tree';
   focusTree(ctx.site.trees.get(h.ids[0]), ctx.site.trees.get(h.ids[1]));
   drawSelection();
@@ -215,7 +243,14 @@ export function selectPair(h) {
 }
 export function selectObs(id) {
   peekPanel();
-  ctx.sel = { trees: [], comp: null, obs: id, course: null };
+  ctx.sel = { trees: [], comp: null, obs: id, course: null, plant: null };
+  ctx.tab = 'item';
+  drawSelection();
+  renderPanel();
+}
+export function selectPlant(id) {
+  peekPanel();
+  ctx.sel = { trees: [], comp: null, obs: null, course: null, plant: id };
   ctx.tab = 'item';
   drawSelection();
   renderPanel();
@@ -224,6 +259,8 @@ export function selectComp(id) {
   peekPanel();
   ctx.sel.obs = null;
   ctx.sel.course = null;
+  ctx.sel.plant = null;
+  ctx.sel.build = null;
   ctx.sel.comp = id;
   const c = ctx.design.components.find((x) => x.id === id);
   if (c) ctx.sel.trees = c.trees.slice();

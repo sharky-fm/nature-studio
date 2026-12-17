@@ -432,7 +432,8 @@ export const taper = (h, H, dbhR) => {
 };
 
 // ---------------------------------------------------------------- growing the skeleton
-function grow(A) {
+// (exported for js/world/forest/wood.js: the same seed grows the same skeleton the forest is drawn from, for a body that runs on it)
+export function grow(A) {
   const R = rng(A.seed),
     { H, D, dbh } = A,
     yb = A.base * H,
@@ -833,7 +834,7 @@ function tube(M, nodes, ids, sides, A, deep) {
 }
 
 // limbs as chains: from a fork always on along the thickest child
-function chains(nodes, trunks) {
+export function chains(nodes, trunks) {
   const kids = nodes.map(() => []);
   nodes.forEach((n, i) => {
     if (n.p >= 0) kids[n.p].push(i);

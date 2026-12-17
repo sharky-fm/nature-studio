@@ -28,7 +28,7 @@ export function renderObsTab(body, o) {
       )
       .join('')}</div>
     <div class="row"><button id="omove">↪ Move (tap the ground)</button><button id="odup">⧉ Copy</button><button id="odel" style="color:var(--bad)">🗑 Delete</button></div>
-    <p class="dim">${o.kind === 'branch' ? 'Crawl or slide under it in 🏃 Move (it is too high to vault, too low to walk under).' : o.kind === 'boulder' ? 'Up to 1.25 m you can vault it; taller, jump at it and you pull up (mantle). Drop off a big one and roll.' : o.kind === 'log' ? 'Run across it to vault; walk or jump onto it along its length to balance.' : 'Vault it, or jump onto it from a step or two away (precision).'} Game obstacle: not a scan of a real ${esc(T.short.toLowerCase())}.</p>`;
+    <p class="dim">${o.kind === 'branch' ? 'Crawl or slide under it in 🏃 Move (it is too high to vault, too low to walk under). ✋ Grab as you run at it: an underbar.' : o.kind === 'block' ? 'Low: vault it (✋ Grab as you run at it: a spin vault). Tall: jump past it at an angle for a tic-tac, run straight at it to run up the wall, jump at it to catch the top (cat leap), ⤒ Jump again as your feet touch it for a wall flip.' : o.kind === 'boulder' ? 'Up to 1.25 m you can vault it; taller, jump at it and you pull up (mantle). Drop off a big one and roll.' : o.kind === 'log' ? 'Run across it to vault; walk or jump onto it along its length to balance.' : 'Vault it, or jump onto it from a step or two away (precision).'} Game obstacle: not a scan of a real ${esc(T.short.toLowerCase())}.</p>`;
   const live = () => {
     o.params = normalizeObstacleParams(o.kind, o.params);
     rebuildObstacles();

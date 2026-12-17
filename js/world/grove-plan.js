@@ -48,7 +48,7 @@ export function rng(seed) {
   return f;
 }
 // smooth noise over the ground, about -1 .. 1, period about `size` metres
-function noise2(R, size) {
+export function noise2(R, size) {
   const w = Array.from({ length: 6 }, (_, i) => {
     const a = (i / 6) * Math.PI + R() * 0.5,
       k = TAU / (size * R.range(0.75, 1.35));
@@ -62,7 +62,7 @@ function noise2(R, size) {
 }
 
 // every limb that is there, in 1 m cubes of segments: what is near a place
-class Wood {
+export class Wood {
   constructor() {
     this.cells = new Map();
     this.seg = [];
@@ -111,7 +111,7 @@ class Wood {
   }
 }
 // distance from a point to the middle of a segment, less its radius
-function gap(s, x, y, z) {
+export function gap(s, x, y, z) {
   const ux = s.bx - s.ax,
     uy = s.by - s.ay,
     uz = s.bz - s.az,

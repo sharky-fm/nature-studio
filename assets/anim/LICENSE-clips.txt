@@ -3,3 +3,7 @@ athlete-clips.glb and clips.json are made from three kinds of motion (which clip
   free to use, change and pass on; the animations must not be sold by themselves; copies carry these same terms.
 - 100STYLE (Mason, Starke, Komura 2022), CC BY 4.0: https://zenodo.org/records/8127870
 - Quaternius Universal Animation Library 1 and 2, CC0.
+
+m2m-clips.glb and m2m-clips.json (made by tools/anim/make_m2m.py) are moves of the Mesh2Motion animation library
+(https://github.com/Mesh2Motion/mesh2motion-app, Scott Petrovic and contributors), CC0 1.0: no rights reserved, credited with thanks.
+Two of them (swim_breast, swim_tread) are Quaternius' Universal Animation Library moves as Mesh2Motion ships them, also CC0.

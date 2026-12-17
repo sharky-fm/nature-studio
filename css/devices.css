@@ -1,0 +1,35 @@
+/* Controllers (js/move/devices/devices-ui.js): the rows in the pause sheet, the learn screen, the help card. */
+#opts .devs .dev { display:flex; gap:6px; align-items:center; padding:.45rem 0; border-top:1px solid var(--line); }
+#opts .devs .dev > span { flex:1; } #opts .devs small { display:block; color:var(--dim); }
+.padfocus { outline:3px solid var(--sun, #ffc24a) !important; outline-offset:2px; }
+
+#devlearn, #devhelp { position:fixed; inset:0; z-index:16; display:flex; align-items:center; justify-content:center; background:rgba(24,19,12,.5); }
+#devlearn[hidden], #devhelp[hidden] { display:none; }
+#devlearn .box, #devhelp .box { display:flex; flex-direction:column; width:min(46rem, 95vw); max-height:min(90dvh, 54rem); border-radius:16px; background:var(--bark, #2b251d); color:var(--hud-ink, var(--ink)); box-shadow:var(--shadow); overflow:hidden; padding:0 1.2rem 1rem; }
+#devlearn header, #devhelp header { flex:none; display:flex; align-items:center; justify-content:space-between; padding:1rem 0 .6rem; }
+#devlearn h2, #devhelp h2 { margin:0; font:600 24px/1.1 var(--sign, inherit); }
+#devhelp h3 { margin:1.1rem 0 .3rem; font:600 17px/1.2 var(--sign, inherit); }
+#devlearn .roll, #devhelp .roll { overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+#devlearn button, #devhelp button { min-height:40px; padding:.3rem .9rem; border:0; border-radius:10px; background:var(--bark-2, #3a3228); color:inherit; font-weight:600; cursor:pointer; }
+#devlearn button.go, #devhelp button.go { background:var(--go, #ffc24a); color:var(--on-sun, #241c10); }
+#devlearn .dim, #devhelp .dim { color:var(--dim); font-size:13px; margin:.3rem 0 .5rem; }
+#devlearn .acts { display:flex; gap:8px; align-items:center; margin:.4rem 0; }
+#devlearn .seg { display:flex; gap:.8rem; align-items:center; margin:.2rem 0 .4rem; }
+#devlearn .seg > div { display:flex; gap:3px; background:var(--bark-2, #3a3228); border-radius:10px; padding:3px; }
+#devlearn .seg button { background:transparent; font-weight:500; min-height:34px; } #devlearn .seg button.on { background:#564c3f; font-weight:600; }
+#devlearn .lrow { display:grid; grid-template-columns:minmax(0, 1.3fr) minmax(0, 1fr) auto; gap:8px; align-items:center; padding:.3rem 0; border-top:1px solid var(--line); }
+#devlearn .lrow.busy { background:rgba(255,194,74,.14); }
+#devlearn .lrow .has { display:flex; flex-wrap:wrap; gap:4px; }
+#devlearn .chip { min-height:28px; padding:.1rem .55rem; font-weight:500; font-size:12.5px; background:#4a4135; }
+
+#devhelp table { border-collapse:collapse; width:100%; font-size:13px; }
+#devhelp th, #devhelp td { text-align:left; padding:.25rem .5rem .25rem 0; border-top:1px solid var(--line); vertical-align:top; }
+#devhelp tr:first-child th { border-top:0; color:var(--dim); font-weight:500; }
+#devhelp .cols { display:grid; grid-template-columns:1.3fr 1fr; gap:1rem; }
+#devhelp .pgrid { display:grid; gap:4px; }
+#devhelp .prow { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; }
+#devhelp .prow:has(b) { grid-template-columns:5.5rem repeat(4, 1fr); }
+#devhelp .prow b { font-size:12px; align-self:center; }
+#devhelp .prow i { font-style:normal; font-size:11.5px; line-height:1.15; min-height:2.6em; display:flex; align-items:center; justify-content:center; text-align:center; border-radius:7px; padding:2px; background:#3a3228; }
+#devhelp .k-top i { background:#3f6c4a; } #devhelp .k-floor i { background:#2f5d78; } #devhelp .k-power i { background:#8a4a2c; } #devhelp .k-freeze i { background:#6b4a86; }
+@media (max-width: 640px) { #devhelp .cols { grid-template-columns:1fr; } }

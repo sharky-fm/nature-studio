@@ -5,50 +5,61 @@
 //   C.sample('jump_run', t, pose, mirrored)      a one-shot or a loop at time t (loops go round)
 //   C.at('walk', phase, pose)                    a loop at a share of its cycle: equal phase = the same moment of a stride
 //   C.info.walk                                  { duration, speed, contacts, root, ... } from clips.json, plus cycle (m per loop)
+//   C.add(glb2, json2); C.has('rope_swing')      a second pack (Mesh2Motion's, fetched later): ask before using one of its clips
 import { qlerp, clamp } from './quat.js';
 
 export class ClipSet {
   constructor(glb, json, rig) {
+    this.rig = rig;
+    this.ready = new Map();
+    this.twin = null;
+    this.anims = new Map();
+    this.info = {};
+    this.add(glb, json);
+  }
+  // another pack of clips for the same skeleton (assets/anim/m2m-clips.glb): its clips are there from now on, by their names
+  add(glb, json) {
     const bytes = glb instanceof Uint8Array ? glb : new Uint8Array(glb),
       view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     if (view.getUint32(0, true) !== 0x46546c67) throw new Error('the clips are not a GLB file');
     const len = view.getUint32(12, true),
-      G = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + len)));
-    this.rig = rig;
-    this.G = G;
-    this.view = view;
-    this.bin = 28 + len;
-    this.ready = new Map();
-    this.twin = null;
-    this.bone = G.nodes.map((n) => rig.names.indexOf(n.name));
-    this.anims = new Map(G.animations.map((a) => [a.name, a]));
-    this.info = {};
+      G = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + len))),
+      pack = { G, view, bin: 28 + len, bone: G.nodes.map((n) => this.rig.names.indexOf(n.name)) };
+    this.packs ||= [];
+    this.packs.push(pack);
+    if (!this.G) Object.assign(this, pack); // the first pack, as before
+    for (const a of G.animations) this.anims.set(a.name, { a, pack });
     for (const [name, c] of Object.entries(json.clips))
       this.info[name] = { ...c, name, cycle: c.loop ? (c.speed || 0) * c.duration : 0 };
+    return this;
   }
-  numbers(i) {
-    const a = this.G.accessors[i],
-      v = this.G.bufferViews[a.bufferView],
+  has(name) {
+    return this.anims.has(name);
+  }
+  numbers(i, pack = this) {
+    const a = pack.G.accessors[i],
+      v = pack.G.bufferViews[a.bufferView],
       n = a.count * { SCALAR: 1, VEC3: 3, VEC4: 4 }[a.type],
-      o = this.bin + (v.byteOffset || 0) + (a.byteOffset || 0),
+      o = pack.bin + (v.byteOffset || 0) + (a.byteOffset || 0),
       out = new Float32Array(n);
     for (let k = 0; k < n; k++)
       out[k] =
         a.componentType === 5126
-          ? this.view.getFloat32(o + k * 4, true)
-          : Math.max(-1, this.view.getInt16(o + k * 2, true) / 32767);
+          ? pack.view.getFloat32(o + k * 4, true)
+          : Math.max(-1, pack.view.getInt16(o + k * 2, true) / 32767);
     return out;
   }
   // → { n frames, fps, r [n * bones * 4], p [n * 3] }: every bone at the same even times, neighbours on the same side of the sphere
   unpack(name) {
-    const a = this.anims.get(name);
-    if (!a) throw new Error(`no clip "${name}"`);
-    const rig = this.rig,
+    const A = this.anims.get(name);
+    if (!A) throw new Error(`no clip "${name}"`);
+    const { a, pack } = A,
+      rig = this.rig,
       ch = a.channels.map((c) => ({
-        bone: this.bone[c.target.node],
+        bone: pack.bone[c.target.node],
         path: c.target.path,
-        t: this.numbers(a.samplers[c.sampler].input),
-        v: this.numbers(a.samplers[c.sampler].output),
+        t: this.numbers(a.samplers[c.sampler].input, pack),
+        v: this.numbers(a.samplers[c.sampler].output, pack),
       }));
     const full = ch.reduce((m, c) => (c.t.length > m.t.length ? c : m)),
       n = full.t.length,

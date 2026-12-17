@@ -151,7 +151,7 @@ function readForest(doc) {
       cover: g('cover'),
       roof: g('roof'),
       tint: g('tint'),
-      species: doc.species[g('id')] ?? null,
+      species: (at.kind != null ? doc.kinds?.[g('kind')] : null) ?? doc.species[g('id')] ?? null, // a real place says conifer or broadleaf
       radiusProfile: Float32Array.from(bytes64(g('radius_profile')), (v) => v / 10), // metres, ground → treetop
       densityProfile: Float32Array.from(bytes64(g('density_profile')), (v) => v / 255),
       ...(at.sun != null && { sun: g('sun') }), // a place of our own: whether the rock lets the sun to it

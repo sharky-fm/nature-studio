@@ -72,6 +72,8 @@ export async function boot() {
           shadowSize: q.get('shadowSize'),
           cover: q.get('coverDensity'),
           props: q.get('propDensity'),
+          flora: q.get('floraDensity'),
+          floraNear: q.get('floraNear'),
         }))(),
     );
     ctx.coverReady = cover.then(() => set());
@@ -85,6 +87,7 @@ export async function boot() {
   initNavHud();
   initKeys();
   if (!CLASSIC.value) NEW.TOGETHER.initTogether();
+  if (!CLASSIC.value && navigator.xr && !ctx.SHOT) import('./xr/vr.js').then((x) => x.initVR()); // a headset: the VR button (docs/vr.md)
   if (Q.has('clean')) document.body.classList.add('clean'); // UI hidden (thumbnails)
   renderPalette();
   if (!CLASSIC.value) import('./audio.js').then((a) => a.initAudio());
@@ -121,6 +124,7 @@ async function open() {
     await selfTest();
     return;
   }
+  if (!CLASSIC.value && !ctx.SHOT) (await import('./ui/workshop.js')).workshop(Q.get('treehouse'));
   startLoop();
   if (Q.get('play') === 'demo') playDemo();
   else if (intro) {

@@ -24,7 +24,7 @@ What each does is in the GLB (node `extras`); `js/anim/springs.js` and `tools/an
 **One skeleton.** 53 bones with the Unreal / Quaternius names. `root` lies on the ground and never turns in the clips; metres, +Y up, the body
 faces +Z, its left is +X; every bone points along its own +Y. Quaternius rotation curves play on it unchanged.
 
-**Playing it in three.js r170:** load both GLB files, `new AnimationMixer(body.scene)`, play a clip of the second file on the first. Loops: move the
+**Playing it in three.js r187:** load both GLB files, `new AnimationMixer(body.scene)`, play a clip of the second file on the first. Loops: move the
 figure at `speed` along `dir`. One-shots: move it along `root`. Put the sole points of `athlete.json` on the ground, not the ankle. Clips with
 `"origin": "hands"` (hang) have their origin at the grip. Needs `EXT_texture_webp` and `KHR_mesh_quantization`, both built into GLTFLoader; no decoder.
 
@@ -95,7 +95,7 @@ After a change of `squirrel-size.js`: run `build.py`, then `tests/squirrel-body.
 | `assets/props/*.glb`, `props.json` | large log (4 m), thin log (3 m), boulder, tall rock (2.5 m), six mossy and seven grey stones, two stumps with soil skirt, four ferns, three branches; each with a `-lod1`. `rocks-*`, `fern`, `branches` hold several separate parts |
 | `assets/props/creek-rocks.bin` | the rocks of the creeks: 9 boulders, 7 stones with a level top, 5 slabs, 6 broken pieces and 7 cobbles of layered schist, each in 3 or 4 levels of detail (2,300 to 25 triangles). Our own: made from nothing by `node tools/assets/creek-rocks.mjs` (a distance field of bedding planes and joints, thinned by `tools/assets/decimate.mjs`), no source pictures or scans |
 | `assets/props/{wood,cord}-{a,n}.webp` | what built things are made of (js/render/build-materials.js): sawn boards, beams, a peeled pole, end grain; rope, webbing, canvas, steel, braided cord. Every pixel is computed by `python tools/props/pack_build.py`: no photo, no licence |
-| `assets/env/{forest-slope,mossy-forest,misty-pines}-1k.hdr` | light and reflections (RGBELoader); too small for a sharp sky |
+| `assets/env/{forest-slope,mossy-forest,misty-pines}-1k.hdr` | light and reflections (HDRLoader); too small for a sharp sky |
 | `assets/load/<site>.webp` | the picture while a place opens (js/ui/loading.js): the app's own drawing of a fixed view, no aerial photo, softened. `node tools/shoot.mjs --views eye-1,eye-2 --size hd --site all`, then `python tools/assets/load_pictures.py tests/out/shoot hill-wood=eye-2 creek-valley=eye-2`. `high-cliffs.webp`: the view `ledge` of `tests/place-page.mjs --shots`, softened the same way |
 | `assets/sound/*.ogg`, `sounds.json` | 21 short mono sounds: steps on leaves, soil, wood, stone; hand slap; soft and hard landing; cloth |
 

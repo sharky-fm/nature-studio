@@ -28,10 +28,14 @@ export const TIERS = {
     forestNear: 14,
     forestMid: 42,
     forestFar: 260, // full tree | simple tree or cards | far crowns; nothing beyond forestFar but a backdrop
+    treeNear: 50, // the modelled trees (a design hangs on them, js/world/tree-look.js): every twig and leaf within this
+    edgeReach: 620, // the forest round the place (js/world/edge.js): from the ground, the rows of trees within this
     leafDensity: 0.35, // share of the leaf cards that are drawn
     coverRadius: 22,
     coverDensity: 0.35, // ground cover: how far round the camera, how much of it
     propDensity: 0.5, // deadwood, stones, ferns
+    floraDensity: 0.15, // wild flowers, ferns, reeds (js/world/plants/kinds.js); the stones there go with propDensity
+    floraNear: false, // their finer shapes close up
     textureSize: 1024,
     anisotropy: 2,
     ao: false,
@@ -50,10 +54,14 @@ export const TIERS = {
     forestNear: 22,
     forestMid: 62,
     forestFar: 420,
+    treeNear: 50,
+    edgeReach: 620,
     leafDensity: 0.65,
     coverRadius: 34,
     coverDensity: 0.6,
     propDensity: 0.75,
+    floraDensity: 0.55,
+    floraNear: false, // the finer shapes are one more draw call per species: a phone does without
     textureSize: 1024,
     anisotropy: 4,
     ao: false,
@@ -72,10 +80,14 @@ export const TIERS = {
     forestNear: 30,
     forestMid: 88,
     forestFar: 900,
+    treeNear: 50,
+    edgeReach: 620,
     leafDensity: 1,
     coverRadius: 48,
     coverDensity: 1,
     propDensity: 1,
+    floraDensity: 1,
+    floraNear: true,
     textureSize: 2048,
     anisotropy: 8,
     ao: true,
@@ -85,6 +97,31 @@ export const TIERS = {
   },
 };
 const ORDER_OF = ['low', 'med', 'high'];
+
+// The level of a headset (js/xr/vr.js, 2026-12-18): a phone's chip draws two eyes at 72 frames a second, so the low tier with
+// less of everything, and what only a headset has: the size of its picture (framebufferScale, of what the headset asks for),
+// foveation (0..1: the edges of each eye drawn coarser) and how far the camera sees (viewFar, m). While a headset is on,
+// quality.get() reads this table, quality.level says 'vr', and quality.tier says 'low' (for whoever keeps a table of its own
+// per tier); the resolution controller rests, the headset's browser sizes its picture itself.
+export const VR = {
+  ...TIERS.low,
+  msaa: 0,
+  forestNear: 2, // the forest's trees in full only this near; the leaves leaf by leaf round the head reach 0.4 of it (js/world/forest/index.js CLOSE)
+  forestMid: 30,
+  forestFar: 160,
+  treeNear: 0, // a modelled tree in full is tens of thousands of triangles an eye: in a headset they all stay simple
+  edgeReach: 300,
+  leafDensity: 0.25,
+  coverRadius: 14,
+  coverDensity: 0.12,
+  propDensity: 0.15,
+  floraDensity: 0.06,
+  anisotropy: 1,
+  framebufferScale: 0.8,
+  foveation: 1,
+  viewFar: 600,
+};
+let vrOn = false;
 
 // ---------------------------------------------------------------- the first guess
 export const touchDevice = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
@@ -152,10 +189,23 @@ function use(next, keepPixels = false) {
 export const quality = {
   get tier() {
     if (!tier) use(wanted());
-    return tier;
+    return vrOn ? 'low' : tier;
+  },
+  get level() {
+    return vrOn ? 'vr' : this.tier;
+  }, // 'vr' while a headset is on, else the tier
+  // a headset on (true) or off: everyone who listens hears it as a change of tier
+  set vr(on) {
+    if (!!on === vrOn) return;
+    vrOn = !!on;
+    control.rest(3);
+    for (const fn of listeners) fn(quality);
+  },
+  get vr() {
+    return vrOn;
   },
   get(name) {
-    const T = TIERS[this.tier];
+    const T = vrOn ? VR : TIERS[this.tier];
     if (!(name in T)) throw new Error(`quality: no setting "${name}" (there are: ${Object.keys(T).join(', ')})`);
     return T[name];
   },
@@ -283,6 +333,7 @@ const control = {
   },
   frame(ms) {
     this.now += ms / 1000;
+    if (vrOn) return; // a headset: its browser sizes the picture (js/xr/vr.js)
     if (document.hidden || ms > 250) {
       this.rest(1.5);
       return;

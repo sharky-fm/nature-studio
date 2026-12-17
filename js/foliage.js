@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { newMat } from './render/materials.js';
 import { addShaderHook, injectAfter } from './render/hooks.js';
 import { setShadows } from './render/shadows.js';
+import { buildFernGeometry, buildWildflowerGeometry } from './world/flora/builder.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -244,6 +245,10 @@ export class ForestFoliage {
     this.fernRadius = lightMode ? 26 : 42;
     const maxFerns = lightMode ? 180 : 620;
 
+    this.flowerCell = 4.6;
+    this.flowerRadius = lightMode ? 22 : 34;
+    const maxFlowers = lightMode ? 70 : 220;
+
     this.rockCell = 3.8;
     this.rockRadius = lightMode ? 26 : 42;
     const maxRocks = lightMode ? 140 : 450;
@@ -283,20 +288,24 @@ export class ForestFoliage {
     const rockMat = newMat('stone');
 
     this.grassGeo = makeGrassTuftGeo();
-    this.fernGeo = makeFernGeo();
+    this.fernGeo = buildFernGeometry({ height: 0.56, spread: 1.08, fronds: 9, pairs: 8, seed: 13 });
+    this.flowerGeo = buildWildflowerGeometry({ height: 0.42, clusters: 5, seed: 29 });
     this.rockGeo = new THREE.DodecahedronGeometry(0.18, 0);
 
     this.grassMesh = new THREE.InstancedMesh(this.grassGeo, grassMat, maxGrass);
     this.fernMesh = new THREE.InstancedMesh(this.fernGeo, fernMat, maxFerns);
+    this.flowerMesh = new THREE.InstancedMesh(this.flowerGeo, fernMat, maxFlowers);
     this.rockMesh = new THREE.InstancedMesh(this.rockGeo, rockMat, maxRocks);
     this.grassMesh.frustumCulled = false;
     this.fernMesh.frustumCulled = false;
+    this.flowerMesh.frustumCulled = false;
     this.rockMesh.frustumCulled = false;
     this.grassMesh.count = 0;
     this.fernMesh.count = 0;
+    this.flowerMesh.count = 0;
     this.rockMesh.count = 0;
 
-    this.group.add(this.grassMesh, this.fernMesh, this.rockMesh);
+    this.group.add(this.grassMesh, this.fernMesh, this.flowerMesh, this.rockMesh);
     setShadows(this.group);
 
     this._dummy = new THREE.Object3D();
@@ -453,7 +462,7 @@ export class ForestFoliage {
           this.fernMesh.setMatrixAt(n, dummy.matrix);
 
           const cv = hash2(gx, gz, 17);
-          col.setRGB(0.32 + 0.12 * cv, 0.56 + 0.16 * cv, 0.24 + 0.08 * cv);
+          col.setRGB(0.84 + 0.16 * cv, 0.9 + 0.14 * cv, 0.8 + 0.14 * cv);
           this.fernMesh.setColorAt(n, col);
           n++;
         }
@@ -461,6 +470,49 @@ export class ForestFoliage {
       this.fernMesh.count = n;
       this.fernMesh.instanceMatrix.needsUpdate = true;
       if (this.fernMesh.instanceColor) this.fernMesh.instanceColor.needsUpdate = true;
+    }
+
+    // ---- 2b. Native woodland wildflowers (white Trillium & violet Asters in sunlit dapple)
+    {
+      const step = this.flowerCell,
+        R = this.flowerRadius,
+        R2 = R * R;
+      const gx0 = Math.floor((cx - R) / step),
+        gx1 = Math.ceil((cx + R) / step);
+      const gz0 = Math.floor((cz - R) / step),
+        gz1 = Math.ceil((cz + R) / step);
+      const maxN = this.flowerMesh.instanceMatrix.count;
+      let n = 0;
+      for (let gx = gx0; gx <= gx1 && n < maxN; gx++) {
+        for (let gz = gz0; gz <= gz1 && n < maxN; gz++) {
+          if (hash2(gx, gz, 31) > 0.24) continue;
+          const x = gx * step + (hash2(gx, gz, 32) - 0.5) * step * 0.82;
+          const z = gz * step + (hash2(gx, gz, 33) - 0.5) * step * 0.82;
+          const d2 = (x - cx) * (x - cx) + (z - cz) * (z - cz);
+          if (d2 > R2) continue;
+          if (B && (x < B.x0 + 1 || x > B.x1 - 1 || z < B.z0 + 1 || z > B.z1 - 1)) continue;
+          if (this._nearTrunk(x, z, 0.85)) continue;
+
+          const y = gAt(x, z);
+          const dist = Math.sqrt(d2);
+          const edgeFade = dist > R * 0.72 ? clamp((R - dist) / (R * 0.28), 0.1, 1) : 1;
+          const sc = (0.78 + 0.52 * hash2(gx, gz, 34)) * edgeFade;
+
+          dummy.position.set(x, y, z);
+          dummy.rotation.set(0, hash2(gx, gz, 35) * Math.PI * 2, 0);
+          dummy.scale.set(sc, sc * (0.88 + 0.25 * hash2(gx, gz, 36)), sc);
+          dummy.updateMatrix();
+          this.flowerMesh.setMatrixAt(n, dummy.matrix);
+
+          const cv = hash2(gx, gz, 37);
+          col.setRGB(0.92 + 0.08 * cv, 0.92 + 0.08 * cv, 0.92 + 0.08 * cv);
+          this.flowerMesh.setColorAt(n, col);
+          n++;
+        }
+      }
+      this.flowerMesh.count = n;
+      this.flowerMesh.instanceMatrix.needsUpdate = true;
+      if (this.flowerMesh.instanceColor) this.flowerMesh.instanceColor.needsUpdate = true;
     }
 
     // ---- 3. Forest-floor mossy stones & pebbles
@@ -507,6 +559,7 @@ export class ForestFoliage {
   dispose() {
     this.grassGeo.dispose();
     this.fernGeo.dispose();
+    this.flowerGeo.dispose();
     this.rockGeo.dispose();
   }
 }

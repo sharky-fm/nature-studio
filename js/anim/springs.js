@@ -120,10 +120,14 @@ export class Extras {
     }
   }
   // once per tick. G = every bone in world space (js/anim/skeleton.js)
-  tick(G, dt, snap = false) {
+  // wind 0..1: the air he falls through, or that comes up at him: it pulls at all of it, unevenly
+  tick(G, dt, snap = false, wind = 0) {
     if (snap) this.rest();
     if (!(dt > 0)) return;
+    if (wind) this.gust = (this.gust || 0) + dt;
+    let nth = 0;
     for (const s of this.soft) {
+      nth++;
       const soft = 1 - Math.exp(-dt / 0.05),
         par = s.own >= 0 ? this.soft[s.own] : null,
         q = par ? par.q1 : G.q,
@@ -141,6 +145,12 @@ export class Extras {
         s.v[j] = v;
       }
       s.fresh = Math.min(2, (s.fresh || 0) + 1);
+      if (wind) {
+        const t = this.gust * 34 + nth * 2.1;
+        W[0] += wind * 13 * Math.sin(t) * (0.6 + 0.4 * Math.sin(t * 0.31));
+        W[1] += wind * 9;
+        W[2] += wind * 13 * Math.sin(t * 1.27 + 1.3);
+      }
       qrotInv(W, 0, q, qi, W, 0);
       V[0] = 0;
       V[1] = -1;

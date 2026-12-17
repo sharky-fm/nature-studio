@@ -60,6 +60,18 @@ ok(
   B.L.some((m) => m.t === 's' && m.s[0] === 1.5),
 );
 ok('ping gets pong', B.L.includes('pong'));
+// a breakdance battle goes through the same room (js/net/battle-rules.js): the host's state and a move hit
+const st = ['st', 3, 2, 1, 1, 'creek-valley', 12.5, -4, 3.2, 2, 30, 1, 1, 1, 4, 32000, 0, 2, 1, 2, 0];
+A.say({ t: 'b', b: st });
+B.say({ t: 'b', b: ['hit', 1, 1, 0, 'windmill', 0, 42, 5] });
+A.say({ t: 'b', b: null });
+await sleep(300);
+ok(
+  'a battle goes from one to the other, both ways',
+  B.L.some((m) => m.t === 'b' && m.b.join() === st.join()) &&
+    A.L.some((m) => m.t === 'b' && m.b[4] === 'windmill') &&
+    !B.L.some((m) => m.t === 'b' && m.b === null),
+);
 const times = [];
 for (let k = 0; k < 40; k++) {
   const t = performance.now(),

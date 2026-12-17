@@ -1,6 +1,7 @@
 // The book of breakdance moves (made by tools/anim/bake_break.py): what the clips are, where ten points of the body are at every
 // moment, and for every move that can be asked for the way there from every moment of every other. No DOM; runs in node.
 //   await openBook()      once; the private set (assets/private, only where somebody has put it by hand) when it is there, else the free one (assets/break)
+//   await openFreeBook()  the free one, always
 //   B.moves  B.clips      the JSON's lists;  B.bytes = the GLB with the poses, for js/anim/break.js
 //   B.node(clip, t)       the number of a moment;  B.way(move, node) → the moment to go over to now, or -1: go on
 // Only loaded by breakdance mode (js/move/break-mode.js), or when another player breaks.
@@ -147,22 +148,38 @@ export class Book {
   }
 }
 
-let open = null;
+let open = null,
+  free = null;
 export const giveBook = (b) => {
   open = Promise.resolve(b);
+  if (!b.private) free = open;
   return b;
 }; // node: the files from the disk
+export const giveFreeBook = (b) => {
+  free = Promise.resolve(b);
+  return b;
+}; // node: the free set from the disk, for the slide, without changing the set of breakdance mode
+const get = async (dir) => {
+  const base = new URL('../../assets/', import.meta.url),
+    r = await fetch(new URL(dir + '/break.json', base));
+  if (!r.ok) return null;
+  const g = await fetch(new URL(dir + '/break.glb', base));
+  if (!g.ok) return null;
+  return new Book(await r.json(), new Uint8Array(await g.arrayBuffer()));
+};
+// the free set alone, whatever else there is: the slide downhill is made of its moves (js/anim/slide.js; the private set has no headspin)
+export const openFreeBook = () =>
+  (free ||= (async () => {
+    const b = await get('break');
+    if (!b) {
+      free = null;
+      throw new Error('the breakdance moves could not be loaded');
+    }
+    return b;
+  })());
 export const openBook = () =>
   (open ||= (async () => {
-    const base = new URL('../../assets/', import.meta.url),
-      get = async (dir) => {
-        const r = await fetch(new URL(dir + '/break.json', base));
-        if (!r.ok) return null;
-        const g = await fetch(new URL(dir + '/break.glb', base));
-        if (!g.ok) return null;
-        return new Book(await r.json(), new Uint8Array(await g.arrayBuffer()));
-      };
-    const b = (await get('private').catch(() => null)) || (await get('break'));
+    const b = (await get('private').catch(() => null)) || (await openFreeBook());
     if (!b) {
       open = null;
       throw new Error('the breakdance moves could not be loaded');

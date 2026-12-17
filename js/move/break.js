@@ -4,6 +4,12 @@
 //   const dance = makeDance(book);  rules.dance = dance;      one line in Rules.step calls dance(rules, dt, intent) → true when it moved the body
 //   intent.dance   'n:move:flags', kept until the next press; a new n is a new press. move = an id of the book, 'free' (freestyle on / off), 'up' (walk on).
 //                  flags: 'b' = the beat is on: steps and power moves lock to it softly
+//                         'h' = hold: the move he is in goes on (a power move does not end in a freeze, a freeze is held, freestyle waits)
+//                         'e0'..'e9' = energy: how hard he dances (a pad hit hard): the pace of the move at least BREAK.pace[paceOf]
+//                         'f0'..'f9' = flow: how quickly he goes over to the next move (f5 or none = as always)
+//                         't<bpm>' = the tempo of the beat; a change goes on from the beat where it was, no jump. None = BREAK.bpm on the
+//                                    plain clock (simT * bpm / 60), which a battle's beat runs on
+//                  The flags change without a new press (a pad held, then let go: 'h' comes and goes); a tape keeps them (js/move/tape.js).
 //                  A press while he is busy waits its turn (four at most, then the newest takes the last place). Pressed again: the move he is in goes faster, one that
 //                  waits is taken back, the one he is on his way to is passed over when another waits
 //   intent.v, mag  the stick: he travels slowly, on his feet he also turns that way
@@ -32,8 +38,8 @@ export const BREAK = {
 };
 // with the beat on: how many beats a round of T seconds takes, whole or half ones, and the rate that makes; every press is a step that can be seen. Where no such number of beats is
 // near enough (q = 0) that pace goes without the beat.   → { r, q } for paces 0, 1, 2
-export function beatPaces(T) {
-  const bt = 60 / BREAK.bpm,
+export function beatPaces(T, bpm = BREAK.bpm) {
+  const bt = 60 / bpm,
     n = T / bt,
     rate = (q) => n / q;
   let q = Math.max(0.5, Math.round(n));
@@ -53,6 +59,24 @@ export function beatPaces(T) {
   }
   return o;
 }
+// the tempo: R.tempo = { bpm, t0, b0 } after a change (b0 = the beat count at time t0), else BREAK.bpm from 0.
+//   beatAt(R, t) → the beat count at time t (s, the rules' clock plus a battle's beatShift);  timeAt(R, beat) → its time
+export const bpmOf = (R) => R?.tempo?.bpm || BREAK.bpm;
+export const beatAt = (R, t) => (R?.tempo ? R.tempo.b0 + ((t - R.tempo.t0) * R.tempo.bpm) / 60 : (t * BREAK.bpm) / 60);
+export const timeAt = (R, beat) =>
+  R?.tempo ? R.tempo.t0 + ((beat - R.tempo.b0) * 60) / R.tempo.bpm : (beat * 60) / BREAK.bpm;
+export function setTempo(R, bpm, t) {
+  if (bpm === bpmOf(R)) return;
+  const b = beatAt(R, t);
+  R.tempo = { bpm, t0: t, b0: b };
+}
+const flag = (f, k) => {
+  const x = new RegExp(k + '(\\d+)').exec(f || '');
+  return x ? +x[1] : null;
+};
+const paceOfEnergy = (e) => (e == null ? 0 : e >= 7 ? 2 : e >= 4 ? 1 : 0); // e0..e9 → the paces of BREAK.pace
+const flowRate = (f) => (f == null ? 1 : 2 ** ((f / 9 - 0.5) * 1.4)); // f0..f9 → how much quicker the way to the next move goes
+
 const SUP = { y: 0, surf: null },
   H = { x: 0, z: 0 },
   Q = { x: 0, y: 0, z: 0 },
@@ -147,7 +171,9 @@ export function makeDance(book) {
   const FL = { y: 0, gx: 0, gz: 0 },
     beats = {};
   const kindOf = (id) => book.move(id)?.kind,
-    goalNo = (id) => book.goalOf.get(id);
+    goalNo = (id) => book.goalOf.get(id),
+    // in a trick (a flip, a jump kick) and not yet down: nobody stops a flip in the air, what is pressed now comes after he lands
+    flying = (D) => D.arrived && book.move(D.move)?.cat === 'tricking' && book.inside(goalNo(D.move), D.clip, D.t);
   function begin(R) {
     const b = R.body,
       W = R.world,
@@ -236,6 +262,7 @@ export function makeDance(book) {
       D.queue.length = 0;
       D.free = false;
       D.leave = true;
+      if (flying(D)) return; // he lands first, then stands and walks on
       if (kindOf(D.move) !== 'top' || !D.arrived)
         go(D, kindOf(D.goal) === 'freeze' || kindOf(D.goal) === 'top' ? 'stand' : 'kickup');
       return;
@@ -259,7 +286,7 @@ export function makeDance(book) {
       } else D.held = 0;
       return;
     } // the same again: faster, and the rounds count anew
-    if (!D.queue.length && (D.arrived || D.auto)) go(D, id);
+    if (!D.queue.length && (D.arrived || D.auto) && !flying(D)) go(D, id);
     else {
       if (D.queue.length >= BREAK.wait) D.queue.pop();
       D.queue.push(id);
@@ -312,6 +339,12 @@ export function makeDance(book) {
         old = R.danceSeen;
       R.danceSeen = p;
       b.danceBeat = (f || '').includes('b');
+      b.danceHold = (f || '').includes('h');
+      b.dancePace = paceOfEnergy(flag(f, 'e'));
+      b.danceFlow = flowRate(flag(f, 'f'));
+      const bpm = flag(f, 't');
+      if (bpm) setTempo(R, bpm, R.simT + (R.beatShift || 0));
+      else R.tempo = null; // no tempo said: the plain clock (a battle's beat runs on it)
       if (!old || old.split(':')[0] !== n) id = m;
     }
     if (b.state !== 'break') {
@@ -333,6 +366,7 @@ export function makeDance(book) {
     }
     const D = b.brk;
     D.beat = !!b.danceBeat;
+    D.hold = !!b.danceHold;
     if (id) ask(R, id);
     if (w.jump) ask(R, 'up');
     const C = () => book.clips[D.clip],
@@ -368,8 +402,10 @@ export function makeDance(book) {
         end(R);
         return true;
       }
-      if (D.queue.length && D.held >= enough) go(D, D.queue.shift());
-      else if (D.free && D.held >= enough + (D.linger ?? 0.6)) {
+      if (D.queue.length && D.held >= enough && !flying(D)) go(D, D.queue.shift());
+      else if (D.hold && K !== 'up') {
+        /* a pad is held: he keeps doing it */
+      } else if (D.free && D.held >= enough + (D.linger ?? 0.6)) {
         go(D, pick(R, D), true);
         D.linger = R.rand() * (kindOf(D.goal) === 'power' ? 2.4 : kindOf(D.goal) === 'floor' ? 2 : 0.9);
       } else if (K === 'up' && !inside) go(D, D.leave ? 'stand' : M().after || 'stand', true);
@@ -377,15 +413,18 @@ export function makeDance(book) {
       else if (K === 'freeze' && D.held > BREAK.hold && !D.queue.length) go(D, 'stand', true);
     }
     // ---- how fast
-    let rate = D.arrived ? BREAK.pace[D.pace] : BREAK.hurry;
+    const pace = Math.min(BREAK.pace.length - 1, Math.max(D.pace, b.dancePace || 0)),
+      flow = b.danceFlow || 1,
+      bpm = bpmOf(R);
+    let rate = D.arrived ? BREAK.pace[pace] : BREAK.hurry * flow;
     const T = C().T;
     if (D.beat && D.arrived && M()?.beats && C().adv) {
       // a whole or half number of beats a round, and the round begins on one
-      const B = (beats[T] ||= beatPaces(T))[D.pace],
+      const B = (beats[`${T}|${bpm}`] ||= beatPaces(T, bpm))[pace],
         m = B.q % 1 ? 0.5 : 1;
       rate = B.r;
       if (B.q && D.jump.since > D.jump.T) {
-        let e = (R.simT * BREAK.bpm) / 60 - (D.t / T) * B.q;
+        let e = beatAt(R, R.simT + (R.beatShift || 0)) - (D.t / T) * B.q; // beatShift: the clock of a battle's beat (js/net/battle.js)
         e -= m * Math.round(e / m);
         rate = B.r * (1 + clamp(e * 0.35, -0.09, 0.09));
       }
@@ -412,7 +451,7 @@ export function makeDance(book) {
       const g = goalNo(D.goal),
         n = book.node(D.clip, D.t),
         j = book.way(g, n);
-      if (j >= 0) jump(D, j, book.blendOf(g, n));
+      if (j >= 0) jump(D, j, book.blendOf(g, n) / flow);
     }
     if (!c.adv && D.t > C().T && C() === c) {
       D.t = c.T;

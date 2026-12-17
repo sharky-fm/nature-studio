@@ -8,6 +8,7 @@ import { addShaderHook, injectAfter } from '../render/hooks.js';
 import { uniforms } from '../render/look-materials.js';
 import { defineMaterial, newMat } from '../render/materials.js';
 import { creekLevel, FALL } from './creek/level.js';
+import { createSierraWater } from './sierra/index.js';
 
 let defined = false;
 export async function buildWater(site) {
@@ -61,13 +62,8 @@ export async function buildWater(site) {
       shadow: 'receive',
     });
   }
-  const mesh = new THREE.Mesh(geo, waterMaterial(maps));
-  mesh.name = 'water';
-  mesh.userData.level = L;
-  mesh.receiveShadow = true;
-  mesh.raycast = () => {};
-  mesh.renderOrder = 1;
-  return mesh;
+  const origMat = waterMaterial(maps);
+  return createSierraWater(site, geo, L, origMat);
 }
 
 function waterMaterial(maps) {

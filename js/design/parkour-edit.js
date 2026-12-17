@@ -79,7 +79,7 @@ export function placeObstacle(kind, point, { params = {}, source = 'user', quiet
   renderPanel();
   if (!quiet)
     toast(
-      `${T.icon} ${T.title} placed. In 🏃 Move: ${kind === 'branch' ? 'crawl or slide under it' : kind === 'boulder' && o.params.h > 1.25 ? 'jump at it to pull up' : 'run at it to vault'}.`,
+      `${T.icon} ${T.title} placed. In 🏃 Move: ${kind === 'branch' ? 'crawl or slide under it' : kind === 'block' && o.params.h > 1.3 ? 'jump past it to tic-tac, run at it to run up, jump at it to cat leap' : kind === 'boulder' && o.params.h > 1.25 ? 'jump at it to pull up' : 'run at it to vault'}.`,
       CLASSIC.value ? 3200 : 4200,
       goSee(point),
     );

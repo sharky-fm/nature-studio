@@ -736,6 +736,7 @@ function shape(key, make) {
 }
 // c = colliderOf(o). Returns a group whose meshes carry userData.obsId, or null when it cannot (the plain shapes then do).
 export function obstacleLook(c) {
+  if (c.kind === 'block') return null; // a wall of stone: js/parkour.js draws it
   const o = c.o,
     g = new THREE.Group(),
     seed = hash(o.id + o.kind) % 1000003,

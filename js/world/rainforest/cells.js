@@ -1,0 +1,36 @@
+// Where each leafy thing lies on assets/rainforest/leaves.webp (tools/places/rainforest/leaves.py draws it). Pixels from the top left:
+// [x, y, width, height]. CELLS: in this order they are numbered in the shader; RECTS: the same as [u, v, width, height], v up.
+const SIZE = [2048, 3072],
+  AT = {
+    dip0: [0, 0, 512, 512],
+    dip1: [512, 0, 512, 512],
+    dip2: [1024, 0, 512, 512],
+    fig0: [1536, 0, 512, 512],
+    clump0: [0, 512, 512, 512],
+    clump1: [512, 512, 512, 512],
+    clump2: [1024, 512, 512, 512],
+    clumpfig: [1536, 512, 512, 512],
+    rhaph: [0, 1024, 512, 512],
+    philo: [512, 1024, 512, 512],
+    fan: [1024, 1024, 512, 512],
+    stag: [1536, 1024, 512, 512],
+    fig1: [0, 1536, 512, 512],
+    flush: [512, 1536, 512, 512],
+    palmtop: [1024, 1536, 512, 512],
+    moss: [1536, 1536, 512, 512],
+    strap0: [0, 2048, 256, 1024],
+    strap1: [256, 2048, 256, 1024],
+    palm: [512, 2048, 512, 1024],
+    fern: [1024, 2048, 256, 1024],
+    beard: [1280, 2048, 512, 1024],
+    orchid: [1792, 2048, 256, 512],
+    pitcher: [1792, 2560, 256, 512],
+  };
+export const CELLS = Object.fromEntries(Object.keys(AT).map((k, i) => [k, i])),
+  RECTS = Object.values(AT).map(([x, y, w, h]) => [
+    (x + 2) / SIZE[0],
+    1 - (y + h - 1) / SIZE[1],
+    (w - 4) / SIZE[0],
+    (h - 3) / SIZE[1],
+  ]),
+  WIDE = Object.values(AT).map(([, , w, h]) => w / h); // width for a length of 1

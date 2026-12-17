@@ -1,0 +1,88 @@
+/* The Move Library (js/move/library-mode.js). Loaded with the mode. A wide screen: a column on the right edge, the list in the middle of it and
+   the deck (what is on, the time, play, speed, loop, mirror, the camera) at its foot. A phone held upright: a sheet at the bottom; low it shows
+   the deck and a bar to pull the list up, open the list too. A phone held sideways: the column, narrower. */
+#library { position:absolute; right:var(--edge-r); top:var(--edge-t); bottom:var(--edge-b); width:340px; display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:18px; background:rgba(17,23,19,.9); color:var(--hud-ink); box-sizing:border-box; pointer-events:auto; font-size:.86rem; }
+#library[hidden] { display:none; }
+#library > * { flex:none; }
+#library button { display:inline-flex; align-items:center; justify-content:center; gap:.3rem; min-height:36px; padding:0 .55rem; border:0; border-radius:10px; background:rgba(244,241,232,.09); color:inherit; font:inherit; font-weight:600; touch-action:manipulation; -webkit-user-select:none; user-select:none; }
+#library button:hover { background:rgba(244,241,232,.17); } #library button:focus-visible { outline:2px solid var(--hud-ink); outline-offset:-2px; }
+#library button[aria-pressed=true] { background:var(--hud-ink); color:#131a15; }
+#library svg { width:18px; height:18px; flex:none; }
+#library .head { display:flex; gap:6px; align-items:center; }
+#library .head .grip { display:none; }
+#library input[type=search] { flex:1; min-width:0; height:36px; padding:0 .7rem; border:1px solid rgba(244,241,232,.22); border-radius:10px; background:rgba(0,0,0,.25); color:inherit; font:inherit; }
+#library .count { min-width:2.2rem; text-align:right; color:var(--hud-dim); font-weight:600; }
+#library .chips { display:flex; flex-wrap:wrap; gap:4px; }
+#library .chips button { min-height:32px; padding:0 .5rem; font-size:.78rem; }
+#library .chips i { font-style:normal; font-weight:500; opacity:.65; margin-left:.15rem; font-size:.72rem; }
+#library .filters { display:flex; gap:6px; justify-content:space-between; }
+#library .filters [data-only] svg { color:#ffd27a; } #library .filters [data-only][aria-pressed=true] svg { color:#8a5a00; }
+#library .sets { display:flex; gap:3px; } #library .sets[hidden] { display:none; }
+#library .list { flex:1 1 auto; min-height:0; margin:0; padding:0; list-style:none; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; border-radius:12px; }
+#library .group { padding:.55rem .35rem .2rem; color:var(--hud-dim); font-size:.72rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+#library .row { display:flex; gap:3px; align-items:stretch; margin-bottom:3px; }
+#library .row .mv { flex:1; min-width:0; flex-direction:column; align-items:flex-start; gap:.05rem; min-height:44px; padding:.3rem .6rem; text-align:left; background:rgba(0,0,0,.18); }
+#library .row .mv b, #library .row .mv small { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#library .row .mv small { color:var(--hud-dim); font-weight:500; font-size:.72rem; }
+#library .row.own .mv b::after { content:''; display:inline-block; width:6px; height:6px; margin-left:.4rem; border-radius:50%; background:#ffc27a; vertical-align:middle; }
+#library .row.on .mv { background:var(--go); color:#11190f; } #library .row.on .mv small { color:#2b3a26; }
+#library .row .add, #library .row .fav { width:40px; padding:0; }
+#library .fav { color:rgba(244,241,232,.35); } #library .fav[aria-pressed=true] { background:rgba(255,210,122,.16); color:#ffd27a; }
+#library .none { padding:1rem .5rem; color:var(--hud-dim); }
+#library .chain { display:flex; flex-wrap:wrap; gap:4px; align-items:center; padding:5px; border-radius:12px; background:rgba(244,241,232,.06); } #library .chain[hidden] { display:none; }
+#library .chain .what { color:var(--hud-dim); font-size:.75rem; font-weight:600; padding:0 .2rem; }
+#library .chain .links { display:contents; }
+#library .chain [data-link] { min-height:32px; font-size:.78rem; background:rgba(0,0,0,.25); } #library .chain [data-link].on { background:var(--go); color:#11190f; }
+#library .chain [data-chain] { margin-left:auto; background:var(--go); color:#11190f; }
+#library .deck { display:flex; flex-direction:column; gap:6px; padding-top:6px; border-top:1px solid rgba(244,241,232,.14); }
+#library .now { display:flex; align-items:center; gap:8px; min-width:0; }
+#library .now > span:first-of-type { flex:1; min-width:0; display:flex; flex-direction:column; }
+#library .now b, #library .now small { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#library .now small { color:var(--hud-dim); font-size:.72rem; }
+#library .now .fav { width:40px; height:40px; padding:0; }
+#library .time { color:var(--hud-dim); font-variant-numeric:tabular-nums; font-size:.75rem; white-space:nowrap; }
+#library .scrub { width:100%; height:32px; margin:0; accent-color:#9fd07a; }
+#library .keys { display:flex; flex-wrap:wrap; gap:4px; }
+#library .keys > button { min-width:40px; padding:0 .4rem; }
+#library .speeds { display:flex; gap:2px; } #library .speeds button { min-width:36px; padding:0 .3rem; font-size:.8rem; }
+#library .views { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; }
+.mode-library #pstat, .mode-library #pprompt, .mode-library #pfirst, .mode-library #mstick, .mode-library #mbtns, .mode-library #pgate { display:none !important; }
+.mode-library #pline { bottom:auto; top:calc(var(--edge-t) + 54px); left:var(--edge); transform:none; max-width:calc(100vw - 380px); }
+/* a phone held upright: a sheet at the bottom */
+@media (max-width:759px) {
+  .touch #library { left:0; right:0; top:auto; bottom:0; width:auto; max-height:72%; padding:8px 10px calc(var(--edge-b) + 2px); border-radius:18px 18px 0 0; font-size:.84rem; }
+  .touch #library .head .grip { display:inline-flex; min-height:44px; }
+  .touch #library .head .grip svg { transition:transform .15s; } .touch #library:not(.low) .head .grip svg { transform:rotate(180deg); }
+  .touch #library input[type=search] { height:44px; }
+  .touch #library.low :is(.chips, .filters, .list, .chain) { display:none; }
+  .touch #library:not(.low) .deck :is(.scrub, .keys, .views) { display:none; } /* the list up: of the deck only what is on */
+  .touch #library .row .mv { min-height:48px; } .touch #library .row .add, .touch #library .row .fav { width:48px; }
+  .touch #library button { min-height:44px; }
+  .touch #library .scrub { height:40px; }
+  .touch #library .chips button { min-height:40px; }
+  .touch #library .keys { display:grid; grid-template-columns:repeat(3, 1fr) repeat(2, 1fr); }
+  .touch #library .speeds { grid-column:1 / -1; order:5; display:grid; grid-template-columns:repeat(5, 1fr); }
+  .touch #library .keys [data-loop] span, .touch #library .keys [data-mirror] span { display:none; }
+  .mode-library.touch #pline { max-width:calc(100vw - 2 * var(--edge)); }
+}
+/* a phone held sideways: the list on the left of the panel, the deck on its right, every button still a thumb wide */
+@media (max-height:480px) {
+  .touch #library { width:min(56vw, 560px); display:grid; grid-template-columns:minmax(0, 1fr) 236px; grid-template-rows:auto auto auto minmax(0, 1fr) auto; gap:5px 8px; padding:6px; }
+  .touch #library > .head { grid-column:1; grid-row:1; }
+  .touch #library > .chips { grid-column:1; grid-row:2; }
+  .touch #library > .filters { grid-column:1; grid-row:3; }
+  .touch #library > .list { grid-column:1; grid-row:4; }
+  .touch #library > .chain { grid-column:1; grid-row:5; }
+  .touch #library > .deck { grid-column:2; grid-row:1 / -1; padding:0 0 0 8px; border-top:0; border-left:1px solid rgba(244,241,232,.14); overflow-y:auto; scrollbar-width:none; }
+  .touch #library button, .touch #library input[type=search] { min-height:40px; }
+  .touch #library .chips button { padding:0 .4rem; font-size:.74rem; }
+  .touch #library .sets button { min-width:40px; }
+  .touch #library .keys { display:grid; grid-template-columns:repeat(3, 1fr); }
+  .touch #library .speeds { grid-column:1 / -1; display:grid; grid-template-columns:repeat(5, 1fr); }
+  .touch #library .speeds button { min-width:0; padding:0; }
+  .touch #library .keys [data-loop], .touch #library .keys [data-mirror] { grid-column:span 1; }
+  .touch #library .keys [data-loop] span, .touch #library .keys [data-mirror] span { display:none; }
+  .touch #library .views { grid-template-columns:1fr 1fr; }
+  .touch #library .scrub { height:40px; }
+  .mode-library.touch #pline { max-width:calc(36vw - 2 * var(--edge)); }
+}

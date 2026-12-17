@@ -3,7 +3,8 @@
 //
 //   makeAnimator('athlete', group, { world })                    the page: loads its files by itself; until they are there, and for
 //                                                                 good when they cannot be had, the old figure stands in for it
-//   makeAnimator('athlete', group, { world, assets })            node: assets = { rig: athlete.json, clips: Uint8Array of the GLB, clipsJson }; no picture
+//   makeAnimator('athlete', group, { world, assets })            node: assets = { rig: athlete.json, clips: Uint8Array of the GLB, clipsJson,
+//                                                                 more: { glb, json } of m2m-clips (optional) }; no picture
 //   A.ready   a promise: true when the athlete is there, false when the old figure stays (A.trouble says why)
 import * as THREE from 'three';
 import { registerAnimator, makeAnimator } from './interface.js';
@@ -53,8 +54,22 @@ const ANCHOR = {
 // what a way to move hangs on the drawn body (js/anim/blade-look.js: skates): fetched when somebody moves that way, he or another player
 let extras = null,
   asked = null;
+let chute = null,
+  chuteAsked = null,
+  suit = null,
+  suitAsked = null;
 const wear = (sink, P) => {
-  if (!sink || (P.key !== 'blade' && !sink.skates)) return;
+  const st = P.b?.state;
+  if (sink && ((st === 'skydive' && P.b.trick?.suit) || sink.suit)) {
+    if (suit) suit.dress(sink, P);
+    else suitAsked ||= import('./suit-look.js').then((m) => (suit = m)); // the wingsuit's cloth (js/move/wingsuit.js)
+  }
+  if (sink && (st === 'chute' || sink.canopy)) {
+    if (chute) chute.dress(sink, P);
+    else chuteAsked ||= import('./chute-look.js').then((m) => (chute = m)); // the parachute's canopy and lines
+  } else if (!chute && (st === 'skydive' || (st === 'air' && P.b.vel.y < -6)))
+    chuteAsked ||= import('./chute-look.js').then((m) => (chute = m)); // fetched while he falls, ready before he pulls
+  if (!sink || (P.key !== 'blade' && !sink.skates && !P.b?.skate && !P.b?.trick?.skates)) return;
   if (extras) extras.dress(sink, P);
   else asked ||= import('./blade-look.js').then((m) => (extras = m));
 };
@@ -70,6 +85,19 @@ const loadAssets = () =>
     get('anim/athlete-clips.glb', 'arrayBuffer'),
     get('anim/clips.json', 'json'),
   ]).then(([rig, clips, clipsJson]) => ({ rig, clips: new Uint8Array(clips), clipsJson })));
+// Mesh2Motion's moves (CC0, tools/anim/make_m2m.py): ropes, the wire, swimming strokes, falls, flips. Fetched after the athlete stands
+// there; whoever uses one of them asks clips.has(name) and does what it did before until they are there
+let more = null;
+export const loadMoreClips = () =>
+  (more ||=
+    globalThis.location && new URLSearchParams(location.search).get('m2m') === '0'
+      ? Promise.resolve(null) // ?m2m=0: without them, as before (pictures before and after)
+      : Promise.all([get('anim/m2m-clips.glb', 'arrayBuffer'), get('anim/m2m-clips.json', 'json')])
+          .then(([glb, json]) => ({ glb: new Uint8Array(glb), json }))
+          .catch((e) => {
+            console.warn('the extra moves could not be loaded: ' + (e.message || e));
+            return null;
+          }));
 
 export class AthleteAnimator {
   constructor(parent, { world = null, assets = null, phone = false, ghost = true, say = () => {} } = {}) {
@@ -104,6 +132,7 @@ export class AthleteAnimator {
     ])
       .then(([a, { m, bodies }]) => {
         this.equip(a);
+        loadMoreClips().then((m) => m && !this.clips.has('tightrope') && this.clips.add(m.glb, m.json));
         const person = ghost === 'person';
         if (!person) {
           this.sink = new m.Sink(this.rig, bodies.main, this.fig.group);
@@ -128,9 +157,10 @@ export class AthleteAnimator {
         return false;
       });
   }
-  equip({ rig, clips, clipsJson }) {
+  equip({ rig, clips, clipsJson, more = null }) {
     this.rig = new Rig(rig);
     this.clips = new ClipSet(clips, clipsJson, this.rig);
+    if (more) this.clips.add(more.glb, more.json); // node: assets.more = { glb, json } of assets/anim/m2m-clips.*
     this.P = new Performer({ rig: this.rig, clips: this.clips, world: this.world });
     this.ghostP = new Performer({ rig: this.rig, clips: this.clips, world: this.world });
     this.legLength = this.rig.leg;
@@ -153,7 +183,7 @@ export class AthleteAnimator {
     this.snapNext = false;
     this.P.update(b, { ...o, snap }, events);
     this.alpha = 1;
-    this.sink?.tick(this.P.G, o.dt, snap);
+    this.sink?.tick(this.P.G, o.dt, snap, b.state === 'skydive' ? Math.min(1, (b.trick?.speed || 0) / 28) : 0);
     // the eyes: the head bobs, a person's view hardly does. Most of the fast up and down is taken out, what lasts (a crouch, a landing) stays
     const e = this.point(this.rig.b.head, EYES, this.P.G),
       y = e.y - b.pos.y;
@@ -256,6 +286,9 @@ export class AthleteAnimator {
       web: g.web || null,
       flew: !!g.flew,
       skate: g.skate || null,
+      trick: g.trick || null,
+      zip: g.zip || null, // on a zip line (js/move/zip.js)
+      swim: g.swim || null,
       lands: st === 'air' && g.span ? { t: g.span.T - g.span.t, y: g.span.to.y } : null,
     });
     this.ghostGrip = null;

@@ -54,6 +54,15 @@ export function renderPanel(m, body) {
       <tr><td>Crawl / slide</td><td>hold ▼ (C); running into a low branch ducks you under it</td></tr>
       <tr><td>Balance</td><td>walk onto a log or a placed line; push sideways to step off</td></tr>
       <tr><td>Kick-off</td><td>↑ in the air next to a trunk or a rock</td></tr>
+      <tr><td>Dive kong</td><td>↑ at a sprint well before a box or wall chest high: a long dive, hands down late</td></tr>
+      <tr><td>Spin vaults</td><td>✋ as you run at something low: a palm spin over a log, a reverse vault over a rock or stump, a wall spin over a thin wall</td></tr>
+      <tr><td>Underbar</td><td>✋ as you run at a low bar or branch: feet first through under it</td></tr>
+      <tr><td>Tic-tac</td><td>run at a tall wall on a slant and ↑: a foot off it, on and away</td></tr>
+      <tr><td>Wall run</td><td>sprint nearly along a long wall and ↑ close to it: two or three steps on its face, then on</td></tr>
+      <tr><td>Wall run up</td><td>↑ running straight at a wall up to ~2.9 m: up its face and over the top</td></tr>
+      <tr><td>Cat leap</td><td>jump at a wall whose top you can reach: the hands catch it; ↑ or the stick up climbs, ▼ lets go</td></tr>
+      <tr><td>Wall flip</td><td>in the air, facing a wall too tall to run up: ↑ again, and over backward</td></tr>
+      <tr><td>Flips</td><td>right after leaving an edge at a run: 2 a gainer, 1 a webster, 5 a side flip (the bar of tricks in the air)</td></tr>
       <tr><td>Climb / swing</td><td>✋ next to a trunk / under a rope; ↑ or ✋ to let go</td></tr>
       <tr><td>Flow</td><td>each move scores × your chain (up to ×3); standing still ~1 s or a hard landing breaks it; a chain also lifts your top speed</td></tr>
     </tbody></table>

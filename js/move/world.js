@@ -17,7 +17,9 @@ import * as TH from '../th-model.js';
 import * as DC from '../design-core.js';
 import { heightOn, walkables } from './design-world.js';
 import { colliderOf } from '../parkour.js';
-import { MOVE, SUB_DT, clamp } from './common.js';
+import { TYPES } from '../scene-format.js';
+import { MOVE, SUB_DT, clamp, isBalanceSpan } from './common.js';
+import { dockOf } from '../treehouse/zipline.js';
 import { CLASSIC } from '../ui/flags.js';
 
 const {
@@ -94,6 +96,7 @@ export class World {
     this.own = [];
     this.placed = [];
     this.skins = [];
+    this.zips = [];
     this.made = null;
   }
   get real() {
@@ -138,8 +141,9 @@ export class World {
     for (const t of this.own) if (t.rec) things.push(...limbsOf(t));
     if (site?.trees && this.evals)
       for (const c of this.src.design()?.components || [])
-        things.push(...blockers(c, this.evals.get(c.id), { surfs: this.surfs, groundAt: gat }));
-    things.push(...floorOf(site?.floor));
+        things.push(...blockers(c, this.evals.get(c.id), { surfs: this.surfs, groundAt: gat, gates: this.gates }));
+    things.push(...floorOf(site?.floor), ...(site?.built || []), ...(site?.extra?.solids || [])); // built: what somebody has built there (js/move/tunnel.js); extra: the circus (js/move/circus.js)
+    if (site?.konstrukt) things.push(...site.konstrukt); // the KonstruktJS structures of the design (js/design/structures-edit.js)
     for (const t of this.own) grid.trunk(t);
     for (const c of things) grid.thing(c);
     this.made = {
@@ -163,6 +167,7 @@ export class World {
     this.surfs = [];
     this.swings = [];
     this.trunks = [];
+    this.gates = [];
     this.evals = null;
     this.skins = (Rock && site?.skins) || [];
     if (!site?.trees || !(cg || this.fromData)) return false;
@@ -174,6 +179,7 @@ export class World {
     } else cg.updateMatrixWorld(true);
     for (const g of cg?.children || []) {
       const id = g.userData.compId;
+      if (g.userData.surfs) this.surfs.push(...g.userData.surfs); // a stair or a slide (js/design/draw.js)
       if (g.userData.span) {
         const s = g.userData.span,
           along = new THREE.Vector3(s.P2.x - s.P1.x, 0, s.P2.z - s.P1.z),
@@ -205,17 +211,30 @@ export class World {
       });
     }
     for (const c of design.components) {
-      if (c.type !== 'swing') continue;
+      if (c.type !== 'swing' && c.type !== 'tarzan') continue;
       const ev = evals.get(c.id);
       if (!ev?.swing) continue;
-      const geo = ev.swing.geo;
-      this.ropes.push({
+      let geo = ev.swing.geo;
+      const rope = {
         compId: c.id,
         geo,
         L: ev.swing.res.L,
         M: c.params.massKg,
         top: new THREE.Vector3(geo.anchor.x, geo.ya, geo.anchor.z),
-      });
+      };
+      if (c.type === 'tarzan') {
+        // the floors under it are ground to the swing too: he swings off one and comes down on the other
+        const floorAt = (x, z, maxY) => this.floorAt(x, z, maxY);
+        rope.dock = dockOf(geo, rope.L, floorAt); // the rope's end is handed over there (js/treehouse/zipline.js)
+        rope.tarzan = true;
+      }
+      this.ropes.push(rope);
+    }
+    this.zips = [];
+    for (const c of design.components) {
+      if (c.type !== 'zipline') continue;
+      const ev = evals.get(c.id) || DC.evalComp(site, design, c);
+      if (ev?.zip) this.zips.push({ compId: c.id, cable: ev.zip }); // what js/move/zip.js rides
     }
     for (const rec of site.trees.values()) {
       const A = modelOf(rec);
@@ -228,6 +247,20 @@ export class World {
         top: rec.kind === 'trunk' ? 4.5 : A.trunkTop,
       });
     }
+    for (const c of design.components) {
+      if (!TYPES[c.type]?.way) continue;
+      const way = (evals.get(c.id) || DC.evalComp(site, design, c))?.way;
+      if (!way) continue;
+      if (way.climb) this.own.push(way.climb); // a ladder or the pole: climbed like a thin trunk (js/treehouse/ways.js)
+      this.gates.push(way.gate);
+    }
+    const ex = site.extra; // what a place puts up itself: the circus of the ski hill (js/move/circus.js)
+    if (ex) {
+      this.ropes.push(...(ex.swings || []));
+      this.zips.push(...(ex.zips || []));
+      this.own.push(...(ex.climbs || []));
+      this.surfs.push(...(ex.surfs || []));
+    }
     const gat = (x, z) => site.groundAtWorld(x, z);
     this.obs = (design.obstacles || []).map((o) => colliderOf(o, gat));
     if (site.rocks && this.rocky?.() !== false) this.obs = this.placed.concat(site.rocks.solids); // the rocks of the creek (js/world/creek/plan.js)
@@ -236,7 +269,13 @@ export class World {
 
   // ---------------------------------------------------------------- ground and surfaces
   terrainY(x, z) {
-    return this.src.site().groundAtWorld(x, z);
+    const s = this.src.site(),
+      y = s.groundAtWorld(x, z);
+    return s.konstruktDip ? s.konstruktDip(x, z, y) : y; // a pool of the design is dug into the ground (js/design/structures-edit.js)
+  }
+  // a building of a real place in the way (js/world/real/village.js): only whoever flies asks (js/move/wingsuit.js)
+  solidAt(x, y, z) {
+    return this.src.site()?.real?.village?.hit(x, y, z) || null;
   }
   keepOnTile(p, v) {
     // the LiDAR tile ends: a soft wall 1 m inside its edge
@@ -988,10 +1027,39 @@ export class World {
     for (const s of this.swings) {
       const dh = Math.hypot(hands.x - s.top.x, hands.z - s.top.z),
         bottom = s.top.y - s.L;
-      if (dh < 1.65 && hands.y >= bottom - 0.65 && hands.y <= s.top.y - 0.3 && (!best || dh < best.dh))
+      if (dh < (s.reach || 1.65) && hands.y >= bottom - 0.65 && hands.y <= s.top.y - 0.3 && (!best || dh < best.dh))
         best = { s, dh }; // forgiving grab bubble + rope tail
     }
+    if (best) return best;
+    for (const s of this.swings) {
+      const D = s.dock; // a Tarzan rope, or a trapeze, whose end is handed over on a floor (js/treehouse/zipline.js dockOf)
+      if (!D) continue;
+      const dh = Math.hypot(p.x - D.x, p.z - D.z);
+      if (dh < 1.2 && Math.abs(p.y - D.y) < 0.7 && (!best || dh < best.dh)) best = { s, dh, dock: true };
+    }
     return best;
+  }
+  // a zip line whose cable the hands (hangH above p) can take → { z, u, d } (js/move/zip.js)
+  zipInReach(p, hangH) {
+    let best = null;
+    if (!this.zips?.length) return best;
+    const hands = Q.set(p.x, p.y + hangH, p.z);
+    for (const z of this.zips) {
+      const n = z.cable.nearest(hands),
+        q = z.cable.at(n.u);
+      if (n.d < 1 && q.y > hands.y - 0.9 && n.u < 0.97 && (!best || n.d < best.d)) best = { z, u: n.u, d: n.d }; // over his head, or before his face
+    }
+    return best;
+  }
+  // the highest floor of the design (not the ground) at (x, z) no higher than maxY, or null
+  floorAt(x, z, maxY) {
+    let y = null;
+    for (const s of this.surfs) {
+      if (s.kind !== 'floor') continue;
+      const h = this.surfY(s, x, z);
+      if (h != null && h <= maxY && (y == null || h > y)) y = h;
+    }
+    return y;
   }
 
   // everything that comes within R of (x, z), trunks and things: for who asks many questions about one neighbourhood (the follow camera)
@@ -1020,7 +1088,9 @@ export class World {
       return p;
     }
     const here = this.support(p.x, p.z, top, top, { y: 0, surf: null }),
-      floor = here.surf?.kind === 'floor' ? here.surf : null,
+      // If a rail or landing crowds a drop, find space on the same walkway, not on the terrain below.
+      s0 = here.surf,
+      floor = s0?.kind === 'floor' || s0?.stair || (s0?.kind === 'span' && !s0.net && !isBalanceSpan(s0)) ? s0 : null,
       q = new THREE.Vector3(),
       B0 = this.src.site().bounds,
       S = { y: 0, surf: null };

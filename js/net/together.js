@@ -4,6 +4,8 @@
 // the others are drawn a little in the past (0.15 s), so that they move evenly. People pass through each other. A gibbon is seen as a
 // gibbon and a squirrel as a squirrel, each in his own trees (their-trees.js). Who stands still, or is alone, says so every 4 s only.
 // The room itself is server/room.js; where no server offers one (the copy on Eco), the row in Pause is not there.
+// Breakdance battles (js/net/battle.js) go through the same room as { t: 'b' } rows; that file is only loaded when somebody opens a
+// cypher, here or in another page of the room:   battle() → the module;   onRoom(fn) every message of the room;   send(o)
 import * as THREE from 'three';
 import { ctx } from '../ctx.js';
 import { ROOMS_AT } from '../public.js';
@@ -41,8 +43,8 @@ const newCode = () => {
   return [...r].map((x) => a[x % a.length]).join('');
 }; // nothing that is read wrongly
 
-// ---------------------------------------------------------------- another person
-class Other {
+// ---------------------------------------------------------------- another person (also a recorded one: the ghost of a practice battle)
+export class Other {
   constructor({ id, name, slot }) {
     this.id = id;
     this.slot = slot;
@@ -158,7 +160,10 @@ class Other {
     g.flew = r.flew;
     g.skin = p.skin;
     g.skate = r.skate;
+    g.trick = r.trick && Object.assign(r.trick, { way: p.yaw });
+    g.swim = r.swim || null; // swimming: the stroke, how he lies, the moves of the water dance (js/net/pose-code.js 'u')
     g.hands = r.hands && new THREE.Vector3(r.hands.x, r.hands.y, r.hands.z);
+    g.zip = r.zip || null; // on a zip line: how he hangs (js/move/zip.js)
     // the plan of a move is one object for as long as the move lasts
     const A = r.act;
     if (A && (A.from || st === 'roll' || st === 'stun')) {
@@ -232,7 +237,7 @@ class Other {
   }
 }
 let layer = null;
-const tags = () =>
+export const tags = () =>
   layer ||
   ((layer = Object.assign(document.createElement('div'), { id: 'ptags' })), document.body.append(layer), layer);
 
@@ -249,6 +254,30 @@ let placed = false,
 const changed = () => {
   for (const fn of heard) fn();
 };
+// the battle: loaded the first time it is wanted; what came for it before it was there waits
+const ears = new Set(),
+  early = [];
+let battleAt = null;
+export const onRoom = (fn) => {
+  ears.add(fn);
+  for (const m of early.splice(0)) fn(m);
+  return () => ears.delete(fn);
+};
+const tell = (m) => {
+  if (!ears.size) {
+    if (m.t === 'b') {
+      early.push(m);
+      battle();
+    }
+    return;
+  }
+  for (const fn of ears) fn(m);
+};
+export const battle = () =>
+  (battleAt ||= import('./battle.js').then((B) => {
+    B.initBattle();
+    return B;
+  }));
 export const onChange = (fn) => {
   heard.add(fn);
   return () => heard.delete(fn);
@@ -325,6 +354,7 @@ export function setName(n) {
 const say = (o) => {
   if (sock?.readyState === 1) sock.send(JSON.stringify(o));
 };
+export const send = say;
 
 export function join(code = newCode()) {
   if (!CODE.test(code)) {
@@ -347,6 +377,7 @@ export function leave() {
   T.state = 'off';
   clear();
   s?.close();
+  tell({ t: 'off' });
   changed();
 }
 function clear() {
@@ -373,6 +404,7 @@ function open() {
     const was = T.state;
     clear();
     T.state = 'lost';
+    tell({ t: 'lost' });
     changed();
     if (was === 'in') toast('The connection to the others was lost. Trying again…');
     if (was === 'joining' && wait > 8) {
@@ -385,6 +417,10 @@ function open() {
   };
 }
 function hear(m) {
+  hearRoom(m);
+  tell(m);
+}
+function hearRoom(m) {
   if (m.t === 'you') {
     clear();
     T.me = { id: m.id, slot: m.slot };

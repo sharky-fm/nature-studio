@@ -1,0 +1,2651 @@
+{
+  "packs": {
+    "core": {
+      "source": "Insect World by xr843, adapted by animaJS",
+      "near": {
+        "file": "insects.glb",
+        "bytes": 1799156,
+        "sha256": "3fa111393449c9ae6e23ad621c4f5ce3ac396204a89d4a97a17cce4b1d8d634f"
+      },
+      "far": {
+        "file": "insects-far.glb",
+        "bytes": 385084,
+        "sha256": "0e34d4f65f4a1e57903f2fb450233a33925adca1ad4fcb159b858e9acddc3c7f"
+      },
+      "entries": [
+        {
+          "key": "dragonfly",
+          "span": 0.085,
+          "near": 15714,
+          "far": 2109,
+          "parts": 5
+        },
+        {
+          "key": "damselfly",
+          "span": 0.04,
+          "near": 6326,
+          "far": 1628,
+          "parts": 5
+        },
+        {
+          "key": "hoverfly",
+          "span": 0.015,
+          "near": 6940,
+          "far": 1892,
+          "parts": 3
+        },
+        {
+          "key": "bumblebee",
+          "span": 0.025,
+          "near": 7620,
+          "far": 1502,
+          "parts": 5
+        },
+        {
+          "key": "hawk-moth",
+          "span": 0.056,
+          "near": 9682,
+          "far": 1534,
+          "parts": 5
+        },
+        {
+          "key": "ground-beetle",
+          "span": 0.039,
+          "near": 8466,
+          "far": 2042,
+          "parts": 3
+        },
+        {
+          "key": "whirligig-beetle",
+          "span": 0.01,
+          "near": 5204,
+          "far": 1630,
+          "parts": 3
+        },
+        {
+          "key": "caddisfly",
+          "span": 0.031,
+          "near": 4908,
+          "far": 1248,
+          "parts": 5
+        }
+      ]
+    },
+    "meadow": {
+      "source": "Insect World by xr843, adapted by animaJS",
+      "near": {
+        "file": "insects-meadow.glb",
+        "bytes": 2104260,
+        "sha256": "12ea0e6f450427eb41bcf27d70ee8eb42e37cc9ec07ca5d033883a0606577974"
+      },
+      "far": {
+        "file": "insects-meadow-far.glb",
+        "bytes": 511576,
+        "sha256": "8fa98ad7b3fb56a9273fdbdf150fc1b97b11a95ae7856413b9b7304ec3c87a8f"
+      },
+      "entries": [
+        {
+          "key": "honeybee",
+          "span": 0.015,
+          "near": 10920,
+          "far": 1958,
+          "parts": 6
+        },
+        {
+          "key": "ladybird",
+          "span": 0.009,
+          "near": 7004,
+          "far": 1876,
+          "parts": 7
+        },
+        {
+          "key": "monarch-butterfly",
+          "span": 0.059,
+          "near": 14644,
+          "far": 3668,
+          "parts": 6
+        },
+        {
+          "key": "swallowtail",
+          "span": 0.048,
+          "near": 11268,
+          "far": 3046,
+          "parts": 6
+        },
+        {
+          "key": "flower-chafer",
+          "span": 0.023,
+          "near": 7300,
+          "far": 2186,
+          "parts": 8
+        },
+        {
+          "key": "lacewing",
+          "span": 0.028,
+          "near": 17256,
+          "far": 1344,
+          "parts": 6
+        },
+        {
+          "key": "robber-fly",
+          "span": 0.029,
+          "near": 7856,
+          "far": 2262,
+          "parts": 4
+        },
+        {
+          "key": "checkered-beetle",
+          "span": 0.018,
+          "near": 7480,
+          "far": 2246,
+          "parts": 8
+        }
+      ]
+    },
+    "grass": {
+      "source": "Insect World by xr843, adapted by animaJS",
+      "near": {
+        "file": "insects-grass.glb",
+        "bytes": 1638208,
+        "sha256": "51e9b767b2c02ad2012661080abbbd72f9ab747d6eb0f44bbcd78bb47ce958cd"
+      },
+      "far": {
+        "file": "insects-grass-far.glb",
+        "bytes": 474084,
+        "sha256": "0e48c78d110444a9b18fb7eeef3fa73b6084a52916811bc46ffb2d6192a8d009"
+      },
+      "entries": [
+        {
+          "key": "locust",
+          "span": 0.058,
+          "near": 11330,
+          "far": 2930,
+          "parts": 6
+        },
+        {
+          "key": "katydid",
+          "span": 0.103,
+          "near": 8172,
+          "far": 2089,
+          "parts": 6
+        },
+        {
+          "key": "cricket",
+          "span": 0.05,
+          "near": 6858,
+          "far": 1906,
+          "parts": 6
+        },
+        {
+          "key": "stick-insect",
+          "span": 0.145,
+          "near": 6266,
+          "far": 1144,
+          "parts": 7
+        },
+        {
+          "key": "mantis",
+          "span": 0.103,
+          "near": 7184,
+          "far": 1824,
+          "parts": 6
+        },
+        {
+          "key": "treehopper",
+          "span": 0.008,
+          "near": 6762,
+          "far": 2464,
+          "parts": 8
+        },
+        {
+          "key": "assassin-bug",
+          "span": 0.028,
+          "near": 8250,
+          "far": 2830,
+          "parts": 6
+        },
+        {
+          "key": "mantidfly",
+          "span": 0.025,
+          "near": 12610,
+          "far": 1782,
+          "parts": 6
+        }
+      ]
+    },
+    "pond": {
+      "source": "Insect World by xr843, adapted by animaJS",
+      "near": {
+        "file": "insects-pond.glb",
+        "bytes": 1336560,
+        "sha256": "7dd5764262a337e2c0fc0ae0a3433a4fa2517a40cc9b625b0fc90fa0aa958781"
+      },
+      "far": {
+        "file": "insects-pond-far.glb",
+        "bytes": 390584,
+        "sha256": "b2c0994f17ea826f5676236ad088731a7169f17cdfd5567af5332769fc7716c2"
+      },
+      "entries": [
+        {
+          "key": "water-strider",
+          "span": 0.063,
+          "near": 4472,
+          "far": 1118,
+          "parts": 8
+        },
+        {
+          "key": "diving-beetle",
+          "span": 0.042,
+          "near": 5852,
+          "far": 1808,
+          "parts": 8
+        },
+        {
+          "key": "water-scavenger",
+          "span": 0.04,
+          "near": 6212,
+          "far": 1998,
+          "parts": 8
+        },
+        {
+          "key": "crane-fly",
+          "span": 0.102,
+          "near": 4914,
+          "far": 1014,
+          "parts": 3
+        },
+        {
+          "key": "mosquito",
+          "span": 0.014,
+          "near": 5688,
+          "far": 1954,
+          "parts": 3
+        },
+        {
+          "key": "dobsonfly",
+          "span": 0.086,
+          "near": 14898,
+          "far": 1708,
+          "parts": 6
+        },
+        {
+          "key": "earwig",
+          "span": 0.03,
+          "near": 5442,
+          "far": 1744,
+          "parts": 7
+        },
+        {
+          "key": "rove-beetle",
+          "span": 0.01,
+          "near": 7436,
+          "far": 2414,
+          "parts": 7
+        }
+      ]
+    },
+    "woodland": {
+      "source": "Insect World by xr843, adapted by animaJS",
+      "near": {
+        "file": "insects-woodland.glb",
+        "bytes": 1816092,
+        "sha256": "4d7468590222ca3631a8141eebaf3f11f2bfc3a15de11c14f7b6ac301e0f781c"
+      },
+      "far": {
+        "file": "insects-woodland-far.glb",
+        "bytes": 501004,
+        "sha256": "dd3740a282b85d2e9c9fd6b48ad2519721febc9395d36c7ea71eb0deee073f3c"
+      },
+      "entries": [
+        {
+          "key": "stag-beetle",
+          "span": 0.067,
+          "near": 6434,
+          "far": 2168,
+          "parts": 7
+        },
+        {
+          "key": "rhinoceros-beetle",
+          "span": 0.072,
+          "near": 7520,
+          "far": 2494,
+          "parts": 8
+        },
+        {
+          "key": "longhorn-beetle",
+          "span": 0.066,
+          "near": 9756,
+          "far": 2280,
+          "parts": 7
+        },
+        {
+          "key": "jewel-beetle",
+          "span": 0.043,
+          "near": 6322,
+          "far": 1904,
+          "parts": 8
+        },
+        {
+          "key": "cicada",
+          "span": 0.046,
+          "near": 13189,
+          "far": 3824,
+          "parts": 8
+        },
+        {
+          "key": "ichneumon-wasp",
+          "span": 0.143,
+          "near": 6894,
+          "far": 426,
+          "parts": 6
+        },
+        {
+          "key": "hornet",
+          "span": 0.049,
+          "near": 9748,
+          "far": 2860,
+          "parts": 6
+        },
+        {
+          "key": "silk-moth",
+          "span": 0.117,
+          "near": 15334,
+          "far": 2256,
+          "parts": 5
+        }
+      ]
+    },
+    "floor": {
+      "source": "Insect World by xr843, adapted by animaJS",
+      "near": {
+        "file": "insects-floor.glb",
+        "bytes": 1214848,
+        "sha256": "42098edd12f3c0311b7177de2153ce3721afa65158f1b484fcc753d318406dc0"
+      },
+      "far": {
+        "file": "insects-floor-far.glb",
+        "bytes": 503936,
+        "sha256": "360a5db91058faae0236a1676b63515921aee76c4ed658977e790f51db30ae53"
+      },
+      "entries": [
+        {
+          "key": "ant",
+          "span": 0.016,
+          "near": 5648,
+          "far": 1950,
+          "parts": 8
+        },
+        {
+          "key": "tiger-beetle",
+          "span": 0.034,
+          "near": 6428,
+          "far": 2172,
+          "parts": 8
+        },
+        {
+          "key": "bombardier-beetle",
+          "span": 0.022,
+          "near": 8436,
+          "far": 2866,
+          "parts": 8
+        },
+        {
+          "key": "dung-beetle",
+          "span": 0.041,
+          "near": 7428,
+          "far": 3060,
+          "parts": 8
+        },
+        {
+          "key": "burying-beetle",
+          "span": 0.024,
+          "near": 6706,
+          "far": 2296,
+          "parts": 8
+        },
+        {
+          "key": "hister-beetle",
+          "span": 0.009,
+          "near": 3436,
+          "far": 1758,
+          "parts": 1
+        },
+        {
+          "key": "darkling-beetle",
+          "span": 0.026,
+          "near": 6046,
+          "far": 1998,
+          "parts": 7
+        },
+        {
+          "key": "mole-cricket",
+          "span": 0.04,
+          "near": 5988,
+          "far": 2234,
+          "parts": 5
+        }
+      ]
+    },
+    "garden": {
+      "source": "Insect World by xr843, adapted by animaJS",
+      "near": {
+        "file": "insects-garden.glb",
+        "bytes": 1399064,
+        "sha256": "ca7455b3c2f324a27372b114a40d2e59849d7462d6555b3c34ae19a3d3c311fa"
+      },
+      "far": {
+        "file": "insects-garden-far.glb",
+        "bytes": 542740,
+        "sha256": "ce542aaa72138f36e59a1b55ad4d3031ccf04faed5cce4045bab91f7e3046e36"
+      },
+      "entries": [
+        {
+          "key": "firefly",
+          "span": 0.018,
+          "near": 7154,
+          "far": 2462,
+          "parts": 9
+        },
+        {
+          "key": "weevil",
+          "span": 0.043,
+          "near": 6746,
+          "far": 2454,
+          "parts": 8
+        },
+        {
+          "key": "click-beetle",
+          "span": 0.033,
+          "near": 8644,
+          "far": 2402,
+          "parts": 8
+        },
+        {
+          "key": "tortoise-beetle",
+          "span": 0.006,
+          "near": 5408,
+          "far": 1752,
+          "parts": 8
+        },
+        {
+          "key": "blister-beetle",
+          "span": 0.024,
+          "near": 6958,
+          "far": 1900,
+          "parts": 7
+        },
+        {
+          "key": "net-winged-beetle",
+          "span": 0.02,
+          "near": 8286,
+          "far": 2938,
+          "parts": 8
+        },
+        {
+          "key": "leaf-beetle",
+          "span": 0.009,
+          "near": 7314,
+          "far": 2442,
+          "parts": 7
+        },
+        {
+          "key": "shining-chafer",
+          "span": 0.021,
+          "near": 7248,
+          "far": 3026,
+          "parts": 8
+        }
+      ]
+    },
+    "tropics": {
+      "source": "Insect World by xr843, adapted by animaJS",
+      "near": {
+        "file": "insects-tropics.glb",
+        "bytes": 726036,
+        "sha256": "5e500df3792db888ce3e495fc39fef072c9b2f417ab26d4be83a84c3eb4fb5d0"
+      },
+      "far": {
+        "file": "insects-tropics-far.glb",
+        "bytes": 231964,
+        "sha256": "8dbe29c8c300550776850e4f733512368bf7dab6c1e4033ecca32cee9409c5ba"
+      },
+      "entries": [
+        {
+          "key": "hercules-beetle",
+          "span": 0.161,
+          "near": 8644,
+          "far": 1682,
+          "parts": 8
+        },
+        {
+          "key": "goliath-beetle",
+          "span": 0.105,
+          "near": 7728,
+          "far": 2548,
+          "parts": 8
+        },
+        {
+          "key": "orchid-mantis",
+          "span": 0.038,
+          "near": 6638,
+          "far": 2418,
+          "parts": 2
+        },
+        {
+          "key": "dead-leaf-butterfly",
+          "span": 0.049,
+          "near": 7142,
+          "far": 1772,
+          "parts": 6
+        }
+      ]
+    },
+    "shelter": {
+      "source": "Insect World by xr843, adapted by animaJS",
+      "near": {
+        "file": "insects-shelter.glb",
+        "bytes": 502516,
+        "sha256": "1bbdb83970c0b35e83bb821561cdbcf5076c709bab3a3057149ecb77c838d74a"
+      },
+      "far": {
+        "file": "insects-shelter-far.glb",
+        "bytes": 170196,
+        "sha256": "6eff73e52604627d68fc13aa932454b69705a3beecd7b95bacd714554b5698c0"
+      },
+      "entries": [
+        {
+          "key": "termite-soldier",
+          "span": 0.008,
+          "near": 5892,
+          "far": 1988,
+          "parts": 7
+        },
+        {
+          "key": "house-fly",
+          "span": 0.009,
+          "near": 8600,
+          "far": 2258,
+          "parts": 4
+        },
+        {
+          "key": "cockroach",
+          "span": 0.026,
+          "near": 6400,
+          "far": 1744,
+          "parts": 7
+        }
+      ]
+    },
+    "butterflies": {
+      "source": "animaJS",
+      "near": {
+        "file": "insects-butterflies.glb",
+        "bytes": 4192444,
+        "sha256": "0799202438337fbd190bb7f36392d498d0664ee614c666ebbd522f8979b1e550"
+      },
+      "far": {
+        "file": "insects-butterflies-far.glb",
+        "bytes": 375824,
+        "sha256": "4133eaef1af7d482057d1376dd60eea6fc557badfc8bd724d40a39e07e3cba41"
+      },
+      "entries": [
+        {
+          "key": "small-white",
+          "span": 0.046,
+          "near": 14226,
+          "far": 956,
+          "parts": 5
+        },
+        {
+          "key": "brimstone",
+          "span": 0.058,
+          "near": 14228,
+          "far": 956,
+          "parts": 5
+        },
+        {
+          "key": "orange-tip",
+          "span": 0.044,
+          "near": 14232,
+          "far": 956,
+          "parts": 5
+        },
+        {
+          "key": "peacock",
+          "span": 0.059,
+          "near": 13692,
+          "far": 946,
+          "parts": 5
+        },
+        {
+          "key": "small-tortoiseshell",
+          "span": 0.049,
+          "near": 13691,
+          "far": 946,
+          "parts": 5
+        },
+        {
+          "key": "red-admiral",
+          "span": 0.058,
+          "near": 13695,
+          "far": 950,
+          "parts": 5
+        },
+        {
+          "key": "common-blue",
+          "span": 0.031,
+          "near": 21913,
+          "far": 976,
+          "parts": 5
+        },
+        {
+          "key": "meadow-brown",
+          "span": 0.046,
+          "near": 13689,
+          "far": 948,
+          "parts": 5
+        },
+        {
+          "key": "old-world-swallowtail",
+          "span": 0.076,
+          "near": 14234,
+          "far": 958,
+          "parts": 5
+        },
+        {
+          "key": "marbled-white",
+          "span": 0.051,
+          "near": 13689,
+          "far": 944,
+          "parts": 5
+        },
+        {
+          "key": "comma",
+          "span": 0.048,
+          "near": 13689,
+          "far": 948,
+          "parts": 5
+        },
+        {
+          "key": "speckled-wood",
+          "span": 0.044,
+          "near": 13692,
+          "far": 944,
+          "parts": 5
+        }
+      ]
+    },
+    "lowlands": {
+      "source": "animaJS",
+      "near": {
+        "file": "insects-lowlands.glb",
+        "bytes": 1140308,
+        "sha256": "e579a9e7acfca53151648a3a937fb69f31743555f59afc850ecf7a3f2fc6736b"
+      },
+      "far": {
+        "file": "insects-lowlands-far.glb",
+        "bytes": 234988,
+        "sha256": "edc842e630a183f372e085571b107665f5c6005cd46ab589ed2325aaf040b3b1"
+      },
+      "entries": [
+        {
+          "key": "rose-chafer",
+          "span": 0.021,
+          "near": 6095,
+          "far": 875,
+          "parts": 7
+        },
+        {
+          "key": "european-stag",
+          "span": 0.072,
+          "near": 5180,
+          "far": 836,
+          "parts": 7
+        },
+        {
+          "key": "firebug",
+          "span": 0.013,
+          "near": 4415,
+          "far": 670,
+          "parts": 7
+        },
+        {
+          "key": "garden-ant",
+          "span": 0.006,
+          "near": 3300,
+          "far": 500,
+          "parts": 7
+        },
+        {
+          "key": "european-hornet",
+          "span": 0.036,
+          "near": 4917,
+          "far": 569,
+          "parts": 5
+        },
+        {
+          "key": "red-mason-bee",
+          "span": 0.021,
+          "near": 6583,
+          "far": 561,
+          "parts": 5
+        },
+        {
+          "key": "pond-skater",
+          "span": 0.048,
+          "near": 2553,
+          "far": 217,
+          "parts": 7
+        },
+        {
+          "key": "great-green",
+          "span": 0.081,
+          "near": 3312,
+          "far": 506,
+          "parts": 7
+        },
+        {
+          "key": "common-earwig",
+          "span": 0.025,
+          "near": 3645,
+          "far": 428,
+          "parts": 7
+        }
+      ]
+    },
+    "litter": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-litter.glb",
+        "bytes": 146028,
+        "sha256": "9ecdbb8911ae0a733110012f218216b33ac879ff84a4b4878d71a9e6083fdce8"
+      },
+      "far": {
+        "file": "animals-litter-far.glb",
+        "bytes": 34288,
+        "sha256": "9f114a535ebe0974c315fdd6a35d2247c5980635968d63a92234317d0e4a746d"
+      },
+      "entries": [
+        {
+          "key": "glow-worm",
+          "span": 0.026,
+          "near": 7504,
+          "far": 984,
+          "parts": 6
+        },
+        {
+          "key": "earthworm",
+          "span": 0.142,
+          "near": 15540,
+          "far": 1152,
+          "parts": 4
+        }
+      ]
+    },
+    "mammals": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-mammals.glb",
+        "bytes": 8002420,
+        "sha256": "97b83c14e21cdcc25b3d2bc48f5528e1663b84fbeb2870f90defd75ae82b2ea9"
+      },
+      "far": {
+        "file": "animals-mammals-far.glb",
+        "bytes": 251652,
+        "sha256": "d9b72dbf25b8910d7b44ed8b1f65d3c26b74851ff75678ed0f2a6edd6ada579d"
+      },
+      "entries": [
+        {
+          "key": "european-mole",
+          "span": 0.176,
+          "near": 24386,
+          "far": 1478,
+          "parts": 1
+        },
+        {
+          "key": "edible-dormouse",
+          "span": 0.296,
+          "near": 30892,
+          "far": 1494,
+          "parts": 1
+        },
+        {
+          "key": "common-vole",
+          "span": 0.14100000000000001,
+          "near": 25261,
+          "far": 1494,
+          "parts": 1
+        },
+        {
+          "key": "common-shrew",
+          "span": 0.125,
+          "near": 25117,
+          "far": 1494,
+          "parts": 1
+        },
+        {
+          "key": "wood-mouse",
+          "span": 0.191,
+          "near": 25261,
+          "far": 1494,
+          "parts": 1
+        }
+      ]
+    },
+    "amphibians": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-amphibians.glb",
+        "bytes": 2414260,
+        "sha256": "38325b4a18d6cad39d271eecfd92ad5fb1015cfebd7cf1095837bb3c81f2c1b2"
+      },
+      "far": {
+        "file": "animals-amphibians-far.glb",
+        "bytes": 284952,
+        "sha256": "1007ba03c6f3c390744c071ad70278168ddcc615096f7e5009d2da86c9053f15"
+      },
+      "entries": [
+        {
+          "key": "common-frog",
+          "span": 0.084,
+          "near": 19272,
+          "far": 1710,
+          "parts": 11
+        },
+        {
+          "key": "tree-frog",
+          "span": 0.0483,
+          "near": 20316,
+          "far": 1710,
+          "parts": 11
+        },
+        {
+          "key": "marsh-frog",
+          "span": 0.108444,
+          "near": 19272,
+          "far": 1710,
+          "parts": 11
+        },
+        {
+          "key": "fire-salamander",
+          "span": 0.206,
+          "near": 22166,
+          "far": 1766,
+          "parts": 8
+        },
+        {
+          "key": "alpine-salamander",
+          "span": 0.127102,
+          "near": 17814,
+          "far": 1766,
+          "parts": 8
+        }
+      ]
+    },
+    "hedges": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-hedges.glb",
+        "bytes": 7489256,
+        "sha256": "97b1c25af41e606e419ead881b4c02819e0e2b62af062457103e28f7b226ceac"
+      },
+      "far": {
+        "file": "animals-hedges-far.glb",
+        "bytes": 370052,
+        "sha256": "35de0182cca0e9d033ac2f30afa512e6747a4522834f04500d300c152e8a815a"
+      },
+      "entries": [
+        {
+          "key": "robin",
+          "span": 0.21,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "blackbird",
+          "span": 0.37,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "blue-tit",
+          "span": 0.19,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "great-tit",
+          "span": 0.24,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "house-sparrow",
+          "span": 0.23,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "wren",
+          "span": 0.14,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "goldfinch",
+          "span": 0.24,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "chaffinch",
+          "span": 0.27,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        }
+      ]
+    },
+    "farmland": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-farmland.glb",
+        "bytes": 7532068,
+        "sha256": "bc46f89319a46296adfc26f1fbb5a03cb7223f5de19a758a3e7c841fbf34d297"
+      },
+      "far": {
+        "file": "animals-farmland-far.glb",
+        "bytes": 376804,
+        "sha256": "f0515ff79c0ebf653c04a02a883bb652d4a6719fc1f14c604bca74bf6b6bfe4d"
+      },
+      "entries": [
+        {
+          "key": "yellowhammer",
+          "span": 0.27,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "skylark",
+          "span": 0.33,
+          "near": 32956,
+          "far": 1374,
+          "parts": 9
+        },
+        {
+          "key": "white-wagtail",
+          "span": 0.28,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "starling",
+          "span": 0.39,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "linnet",
+          "span": 0.23,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "tree-sparrow",
+          "span": 0.21,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "barn-swallow",
+          "span": 0.34,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "pheasant",
+          "span": 0.8300000000000001,
+          "near": 34232,
+          "far": 1492,
+          "parts": 10
+        }
+      ]
+    },
+    "treetops": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-treetops.glb",
+        "bytes": 7503032,
+        "sha256": "bc1b1b8fe4782cfd09bd443fab6a162171cd17377a89e349e6c59392d124fdde"
+      },
+      "far": {
+        "file": "animals-treetops-far.glb",
+        "bytes": 373788,
+        "sha256": "558555bdac34bef49a505fe24d282b006de1c1f6153697bc076fec250b650881"
+      },
+      "entries": [
+        {
+          "key": "great-spotted-woodpecker",
+          "span": 0.38,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "green-woodpecker",
+          "span": 0.46,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "jay",
+          "span": 0.55,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "nuthatch",
+          "span": 0.25,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "song-thrush",
+          "span": 0.35000000000000003,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "wood-pigeon",
+          "span": 0.76,
+          "near": 33372,
+          "far": 1418,
+          "parts": 10
+        },
+        {
+          "key": "bullfinch",
+          "span": 0.25,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "cuckoo",
+          "span": 0.58,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        }
+      ]
+    },
+    "streets": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-streets.glb",
+        "bytes": 7681592,
+        "sha256": "5ee80e3b2a94cbcbb937f1393909ea2bee5fc3ed0909d1a4cacef98f7159a6f8"
+      },
+      "far": {
+        "file": "animals-streets-far.glb",
+        "bytes": 388964,
+        "sha256": "0052b0f3f3e70bec3af32861fbfd03a0ac32455a2519ad77a01846a7a1f42d6a"
+      },
+      "entries": [
+        {
+          "key": "feral-pigeon",
+          "span": 0.66,
+          "near": 33372,
+          "far": 1418,
+          "parts": 10
+        },
+        {
+          "key": "collared-dove",
+          "span": 0.52,
+          "near": 33372,
+          "far": 1418,
+          "parts": 10
+        },
+        {
+          "key": "house-martin",
+          "span": 0.28,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "swift",
+          "span": 0.43,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "magpie",
+          "span": 0.5700000000000001,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "carrion-crow",
+          "span": 0.97,
+          "near": 35756,
+          "far": 1462,
+          "parts": 9
+        },
+        {
+          "key": "jackdaw",
+          "span": 0.7000000000000001,
+          "near": 35756,
+          "far": 1462,
+          "parts": 9
+        },
+        {
+          "key": "black-redstart",
+          "span": 0.25,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        }
+      ]
+    },
+    "raptors": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-raptors.glb",
+        "bytes": 8428252,
+        "sha256": "aadc680e2357f3cc04c603fc025a54796632385bc99ed46e38166c12ed1056dc"
+      },
+      "far": {
+        "file": "animals-raptors-far.glb",
+        "bytes": 407776,
+        "sha256": "e831041b46c2a18341fd775885aa35aeb25a53554fff3310b4e7443a6beaa3d0"
+      },
+      "entries": [
+        {
+          "key": "buzzard",
+          "span": 1.27,
+          "near": 35756,
+          "far": 1462,
+          "parts": 9
+        },
+        {
+          "key": "red-kite",
+          "span": 1.58,
+          "near": 35756,
+          "far": 1462,
+          "parts": 9
+        },
+        {
+          "key": "kestrel",
+          "span": 0.75,
+          "near": 34380,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "peregrine",
+          "span": 1.01,
+          "near": 34380,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "sparrowhawk",
+          "span": 0.7000000000000001,
+          "near": 35756,
+          "far": 1462,
+          "parts": 9
+        },
+        {
+          "key": "tawny-owl",
+          "span": 0.9400000000000001,
+          "near": 40980,
+          "far": 1574,
+          "parts": 9
+        },
+        {
+          "key": "barn-owl",
+          "span": 0.89,
+          "near": 40980,
+          "far": 1574,
+          "parts": 9
+        },
+        {
+          "key": "eagle-owl",
+          "span": 1.6600000000000001,
+          "near": 41076,
+          "far": 1614,
+          "parts": 9
+        }
+      ]
+    },
+    "riverside": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-riverside.glb",
+        "bytes": 8010236,
+        "sha256": "17e46692147250f983c35986bcdbcd7bf7df8c2fc2259443d5026534d06d7d12"
+      },
+      "far": {
+        "file": "animals-riverside-far.glb",
+        "bytes": 440608,
+        "sha256": "a69c4fc32f11953347e27f4b4ccded3bbafc583464b054f5f5ba29b3982f7fa7"
+      },
+      "entries": [
+        {
+          "key": "white-stork",
+          "span": 2.02,
+          "near": 36472,
+          "far": 1666,
+          "parts": 11
+        },
+        {
+          "key": "crane",
+          "span": 2.21,
+          "near": 36472,
+          "far": 1666,
+          "parts": 11
+        },
+        {
+          "key": "grey-heron",
+          "span": 1.76,
+          "near": 36744,
+          "far": 1782,
+          "parts": 12
+        },
+        {
+          "key": "great-egret",
+          "span": 1.54,
+          "near": 36696,
+          "far": 1762,
+          "parts": 12
+        },
+        {
+          "key": "kingfisher",
+          "span": 0.25,
+          "near": 32860,
+          "far": 1334,
+          "parts": 9
+        },
+        {
+          "key": "black-headed-gull",
+          "span": 0.99,
+          "near": 33020,
+          "far": 1366,
+          "parts": 9
+        },
+        {
+          "key": "common-tern",
+          "span": 0.78,
+          "near": 33020,
+          "far": 1366,
+          "parts": 9
+        },
+        {
+          "key": "cormorant",
+          "span": 1.42,
+          "near": 36428,
+          "far": 1578,
+          "parts": 10
+        }
+      ]
+    },
+    "waterbirds": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-waterbirds.glb",
+        "bytes": 7800600,
+        "sha256": "b471353eb84fe818a78454422833d54ae81aa70a7550e5a8cc56a490f74921f6"
+      },
+      "far": {
+        "file": "animals-waterbirds-far.glb",
+        "bytes": 433264,
+        "sha256": "cd90cb49feddc23dd93c663f70fb878dd36ad98503d0c8831d4a0c71ade13dd4"
+      },
+      "entries": [
+        {
+          "key": "mallard",
+          "span": 0.88,
+          "near": 32116,
+          "far": 1398,
+          "parts": 10
+        },
+        {
+          "key": "mute-swan",
+          "span": 2.2800000000000002,
+          "near": 41986,
+          "far": 2118,
+          "parts": 11
+        },
+        {
+          "key": "greylag-goose",
+          "span": 1.6300000000000001,
+          "near": 35012,
+          "far": 1526,
+          "parts": 10
+        },
+        {
+          "key": "canada-goose",
+          "span": 1.72,
+          "near": 35012,
+          "far": 1526,
+          "parts": 10
+        },
+        {
+          "key": "coot",
+          "span": 0.74,
+          "near": 33372,
+          "far": 1418,
+          "parts": 10
+        },
+        {
+          "key": "moorhen",
+          "span": 0.54,
+          "near": 33372,
+          "far": 1418,
+          "parts": 10
+        },
+        {
+          "key": "great-crested-grebe",
+          "span": 0.75,
+          "near": 32364,
+          "far": 1486,
+          "parts": 10
+        },
+        {
+          "key": "tufted-duck",
+          "span": 0.7000000000000001,
+          "near": 32164,
+          "far": 1418,
+          "parts": 10
+        }
+      ]
+    },
+    "twilight": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-twilight.glb",
+        "bytes": 1827400,
+        "sha256": "626ef7386e68d77a80440e8611559ddf782cb6138013b3c890e89ed79d45da27"
+      },
+      "far": {
+        "file": "animals-twilight-far.glb",
+        "bytes": 182376,
+        "sha256": "a920dca1f99b2007b78d04aa8cfb4e53c19b7be61b272e487e4c3228f538cb15"
+      },
+      "entries": [
+        {
+          "key": "common-mosquito",
+          "span": 0.00922,
+          "near": 11224,
+          "far": 1092,
+          "parts": 8
+        },
+        {
+          "key": "common-midge",
+          "span": 0.0120782,
+          "near": 13452,
+          "far": 1238,
+          "parts": 8
+        },
+        {
+          "key": "lesser-glow-worm",
+          "span": 0.0141,
+          "near": 18184,
+          "far": 1728,
+          "parts": 9
+        },
+        {
+          "key": "common-pipistrelle",
+          "span": 0.224,
+          "near": 17792,
+          "far": 1326,
+          "parts": 1
+        }
+      ]
+    },
+    "freshwater": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-freshwater.glb",
+        "bytes": 1468216,
+        "sha256": "2ede98b82823f51d7166db97691227b2505ba14b3e86c387e8e5414047258f88"
+      },
+      "far": {
+        "file": "animals-freshwater-far.glb",
+        "bytes": 94060,
+        "sha256": "1ed38b2d5abe4dcde310d78e896a6005a8c5616fecfbc6a91e2069625e26e235"
+      },
+      "entries": [
+        {
+          "key": "roach",
+          "span": 0.194,
+          "near": 27388,
+          "far": 1356,
+          "parts": 1
+        },
+        {
+          "key": "stickleback",
+          "span": 0.064,
+          "near": 21734,
+          "far": 1376,
+          "parts": 1
+        }
+      ]
+    },
+    "gastropods": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-gastropods.glb",
+        "bytes": 1583248,
+        "sha256": "22ea426b5b482668659fc5ce4eaecd429d7ad99d4e817af588e39fb7e6cde9f3"
+      },
+      "far": {
+        "file": "animals-gastropods-far.glb",
+        "bytes": 101700,
+        "sha256": "f592b4d2022f11603a78d0651b872e8dd602059ed5492442afbe9b68156e43d6"
+      },
+      "entries": [
+        {
+          "key": "roman-snail",
+          "span": 0.095,
+          "near": 35226,
+          "far": 1906,
+          "parts": 1
+        },
+        {
+          "key": "red-slug",
+          "span": 0.129,
+          "near": 24260,
+          "far": 1400,
+          "parts": 1
+        }
+      ]
+    },
+    "carnivores": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-carnivores.glb",
+        "bytes": 2603388,
+        "sha256": "aa60d70113ad9bdcc7de23f5f156d898d6d3e08139acf3b704e2b451aa9d4097"
+      },
+      "far": {
+        "file": "animals-carnivores-far.glb",
+        "bytes": 108852,
+        "sha256": "3e69ffae4e9572e2e98645ebd173cce1698c8229a82dfce863781720170907ec"
+      },
+      "entries": [
+        {
+          "key": "domestic-cat",
+          "span": 0.7215,
+          "near": 41931,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "red-fox",
+          "span": 1.1526327,
+          "near": 43052,
+          "far": 1848,
+          "parts": 1
+        }
+      ]
+    },
+    "woodlandEdge": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-woodlandEdge.glb",
+        "bytes": 4480096,
+        "sha256": "fe3e2e145c8b2c1e5ba9ebae4bc421dd1be0a0a952a461c5dee07085fc7c0949"
+      },
+      "far": {
+        "file": "animals-woodlandEdge-far.glb",
+        "bytes": 232316,
+        "sha256": "a74c9dd89bef19f56250cd3490ef5f6898392a273634ea27ad1e5d7699b5094d"
+      },
+      "entries": [
+        {
+          "key": "red-squirrel",
+          "span": 0.42336799999999997,
+          "near": 34766,
+          "far": 1880,
+          "parts": 1
+        },
+        {
+          "key": "hedgehog",
+          "span": 0.27597499999999997,
+          "near": 34996,
+          "far": 1668,
+          "parts": 1
+        },
+        {
+          "key": "brown-hare",
+          "span": 0.636641,
+          "near": 31435,
+          "far": 1762,
+          "parts": 1
+        },
+        {
+          "key": "wild-rabbit",
+          "span": 0.40384700000000007,
+          "near": 31435,
+          "far": 1762,
+          "parts": 1
+        }
+      ]
+    },
+    "reptiles": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-reptiles.glb",
+        "bytes": 4996256,
+        "sha256": "c6c85b3a03feddbf2581200b7cbe0540a56f0cbf3b51e8a3f62a91e5eab4c036"
+      },
+      "far": {
+        "file": "animals-reptiles-far.glb",
+        "bytes": 342512,
+        "sha256": "f920a95895ef08fa3854f2db90c590e9447818bf8cc6d452b7993169214409be"
+      },
+      "entries": [
+        {
+          "key": "sand-lizard",
+          "span": 0.2082,
+          "near": 27912,
+          "far": 1400,
+          "parts": 1
+        },
+        {
+          "key": "wall-lizard",
+          "span": 0.186,
+          "near": 27912,
+          "far": 1400,
+          "parts": 1
+        },
+        {
+          "key": "slow-worm",
+          "span": 0.31435,
+          "near": 27968,
+          "far": 1794,
+          "parts": 1
+        },
+        {
+          "key": "grass-snake",
+          "span": 0.79,
+          "near": 32752,
+          "far": 1794,
+          "parts": 1
+        },
+        {
+          "key": "smooth-snake",
+          "span": 0.5643199999999999,
+          "near": 32752,
+          "far": 1794,
+          "parts": 1
+        },
+        {
+          "key": "adder",
+          "span": 0.6,
+          "near": 32752,
+          "far": 1794,
+          "parts": 1
+        }
+      ]
+    },
+    "deer": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-deer.glb",
+        "bytes": 9340396,
+        "sha256": "fc4a1c0de42651cf63cfc489608ba2c3eeff3482ab99f4f69911fd4890c89328"
+      },
+      "far": {
+        "file": "animals-deer-far.glb",
+        "bytes": 493084,
+        "sha256": "28abf52652387adc1c32ba8746ab271204bfd5e35e91a03c8eb84cb996c449fe"
+      },
+      "entries": [
+        {
+          "key": "red-deer",
+          "span": 2.5399428223020117,
+          "near": 42503,
+          "far": 2154,
+          "parts": 1
+        },
+        {
+          "key": "red-hind",
+          "span": 1.7939602800230827,
+          "near": 36016,
+          "far": 1630,
+          "parts": 1
+        },
+        {
+          "key": "red-deer-calf",
+          "span": 0.9348219615204129,
+          "near": 36016,
+          "far": 1630,
+          "parts": 1
+        },
+        {
+          "key": "roe-deer",
+          "span": 1.1702875555495884,
+          "near": 38268,
+          "far": 1854,
+          "parts": 1
+        },
+        {
+          "key": "roe-doe",
+          "span": 1.054206021000377,
+          "near": 36016,
+          "far": 1630,
+          "parts": 1
+        },
+        {
+          "key": "roe-fawn",
+          "span": 0.6100378067219484,
+          "near": 36016,
+          "far": 1630,
+          "parts": 1
+        },
+        {
+          "key": "fallow-deer",
+          "span": 1.7687472581706514,
+          "near": 40640,
+          "far": 2118,
+          "parts": 1
+        },
+        {
+          "key": "fallow-doe",
+          "span": 1.3731373231612771,
+          "near": 36016,
+          "far": 1526,
+          "parts": 1
+        },
+        {
+          "key": "sika-deer",
+          "span": 1.4933633646159195,
+          "near": 38548,
+          "far": 1902,
+          "parts": 1
+        }
+      ]
+    },
+    "boars": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-boars.glb",
+        "bytes": 2915928,
+        "sha256": "be8eb6251d8412d41d85f7620221489bed88c75c6ae850a34691e267aa352053"
+      },
+      "far": {
+        "file": "animals-boars-far.glb",
+        "bytes": 156640,
+        "sha256": "6c281852fc18882052fca7de9c57cc0b08bd9bd082bc7dfeb9bf45157b2c45ac"
+      },
+      "entries": [
+        {
+          "key": "wild-boar",
+          "span": 1.8022389530415097,
+          "near": 34969,
+          "far": 1716,
+          "parts": 1
+        },
+        {
+          "key": "wild-sow",
+          "span": 1.472623293499469,
+          "near": 34520,
+          "far": 1716,
+          "parts": 1
+        },
+        {
+          "key": "boar-piglet",
+          "span": 0.6322535458320734,
+          "near": 34800,
+          "far": 1716,
+          "parts": 1
+        }
+      ]
+    },
+    "highlands": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-highlands.glb",
+        "bytes": 6714040,
+        "sha256": "f9ea91e6a1d7ad272283815b1d377f6c0e8da1b5282d1f8ac3a3fcb07de37134"
+      },
+      "far": {
+        "file": "animals-highlands-far.glb",
+        "bytes": 354520,
+        "sha256": "462c5bb9c80d0ec223afd6551b6024a3baea41a6a1006a5474849152e575fd0a"
+      },
+      "entries": [
+        {
+          "key": "chamois",
+          "span": 1.2120736664944933,
+          "near": 36996,
+          "far": 1726,
+          "parts": 1
+        },
+        {
+          "key": "alpine-ibex",
+          "span": 1.5426552439678103,
+          "near": 40260,
+          "far": 1774,
+          "parts": 1
+        },
+        {
+          "key": "mouflon",
+          "span": 1.3859104433166802,
+          "near": 39008,
+          "far": 1918,
+          "parts": 1
+        },
+        {
+          "key": "european-bison",
+          "span": 2.8444556278654956,
+          "near": 39674,
+          "far": 1774,
+          "parts": 1
+        },
+        {
+          "key": "eurasian-elk",
+          "span": 2.838414442653642,
+          "near": 39220,
+          "far": 2312,
+          "parts": 1
+        },
+        {
+          "key": "reindeer",
+          "span": 2.205166054911173,
+          "near": 40301,
+          "far": 2078,
+          "parts": 1
+        }
+      ]
+    },
+    "mustelids": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-mustelids.glb",
+        "bytes": 12917548,
+        "sha256": "f295141c3c9c998d59c9a9baacce196bb383b1091749ebc9da8ec82c3555add1"
+      },
+      "far": {
+        "file": "animals-mustelids-far.glb",
+        "bytes": 378668,
+        "sha256": "e13cfcc1bdb3f44dc3e89c993283e9f3e872e5aa77b8f44a410d420a8afbd157"
+      },
+      "entries": [
+        {
+          "key": "badger",
+          "span": 0.863,
+          "near": 37048,
+          "far": 1726,
+          "parts": 1
+        },
+        {
+          "key": "pine-marten",
+          "span": 0.811,
+          "near": 34750,
+          "far": 1726,
+          "parts": 1
+        },
+        {
+          "key": "stone-marten",
+          "span": 0.771,
+          "near": 34750,
+          "far": 1726,
+          "parts": 1
+        },
+        {
+          "key": "polecat",
+          "span": 0.656,
+          "near": 34750,
+          "far": 1726,
+          "parts": 1
+        },
+        {
+          "key": "stoat",
+          "span": 0.35506,
+          "near": 34750,
+          "far": 1726,
+          "parts": 1
+        },
+        {
+          "key": "least-weasel",
+          "span": 0.25895999999999997,
+          "near": 34750,
+          "far": 1726,
+          "parts": 1
+        },
+        {
+          "key": "otter",
+          "span": 1.246,
+          "near": 33362,
+          "far": 1726,
+          "parts": 1
+        }
+      ]
+    },
+    "predators": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-predators.glb",
+        "bytes": 9099056,
+        "sha256": "515f4c1b422202c73e4b56997992a1baf8073e81c1c3ad5da6ef151679c80da5"
+      },
+      "far": {
+        "file": "animals-predators-far.glb",
+        "bytes": 379008,
+        "sha256": "a178a1287573a5df612ce40b03d0cff52d84a24979bd892577af9da14c69ff40"
+      },
+      "entries": [
+        {
+          "key": "wolf",
+          "span": 1.9339398660000005,
+          "near": 42356,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "lynx",
+          "span": 1.13804086,
+          "near": 43887,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "wildcat",
+          "span": 0.83189082,
+          "near": 42315,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "brown-bear",
+          "span": 2.332845522,
+          "near": 41306,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "raccoon",
+          "span": 0.8596492560000001,
+          "near": 42316,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "raccoon-dog",
+          "span": 0.874147248,
+          "near": 42356,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "golden-jackal",
+          "span": 1.211413992,
+          "near": 41972,
+          "far": 1848,
+          "parts": 1
+        }
+      ]
+    },
+    "burrows": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-burrows.glb",
+        "bytes": 5020936,
+        "sha256": "205804ed2404f342dfb8b0e662959bf4644ea0fe7f5ad32207efbb233d0c96ab"
+      },
+      "far": {
+        "file": "animals-burrows-far.glb",
+        "bytes": 290612,
+        "sha256": "c73765f7f56bb453b99bf156b24c5e6b9467e232297bf2676e715d4f2246ad53"
+      },
+      "entries": [
+        {
+          "key": "leveret",
+          "span": 0.3,
+          "near": 31433,
+          "far": 1762,
+          "parts": 1
+        },
+        {
+          "key": "rabbit-kit",
+          "span": 0.28200000000000003,
+          "near": 31435,
+          "far": 1762,
+          "parts": 1
+        },
+        {
+          "key": "mountain-hare",
+          "span": 0.47912,
+          "near": 31435,
+          "far": 1762,
+          "parts": 1
+        },
+        {
+          "key": "alpine-marmot",
+          "span": 0.634,
+          "near": 29004,
+          "far": 1424,
+          "parts": 1
+        },
+        {
+          "key": "european-hamster",
+          "span": 0.381,
+          "near": 28732,
+          "far": 1424,
+          "parts": 1
+        },
+        {
+          "key": "european-ground-squirrel",
+          "span": 0.417,
+          "near": 29004,
+          "far": 1424,
+          "parts": 1
+        }
+      ]
+    },
+    "riverbank": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-riverbank.glb",
+        "bytes": 3239068,
+        "sha256": "08881b82f9655900314a6ab23f646fca65eff803ebd621d342eab796cafc8552"
+      },
+      "far": {
+        "file": "animals-riverbank-far.glb",
+        "bytes": 181540,
+        "sha256": "6d88f7eb3b252d56fcd384ab2a692f518ea54685c5557c7299912e9ee75bb22a"
+      },
+      "entries": [
+        {
+          "key": "eurasian-beaver",
+          "span": 1.301,
+          "near": 31616,
+          "far": 1564,
+          "parts": 1
+        },
+        {
+          "key": "coypu",
+          "span": 0.991,
+          "near": 29324,
+          "far": 1424,
+          "parts": 1
+        },
+        {
+          "key": "muskrat",
+          "span": 0.717,
+          "near": 29004,
+          "far": 1424,
+          "parts": 1
+        },
+        {
+          "key": "water-vole",
+          "span": 0.457,
+          "near": 28732,
+          "far": 1424,
+          "parts": 1
+        }
+      ]
+    },
+    "gamebirds": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-gamebirds.glb",
+        "bytes": 6775884,
+        "sha256": "9aea4bb9c6e059feb38b87c1196af0434b8302a931e509a7aa316c30a88eb5b0"
+      },
+      "far": {
+        "file": "animals-gamebirds-far.glb",
+        "bytes": 359392,
+        "sha256": "c003589b85c403ce1330e9d834a62bc860e45b70ca127f18b7c9f18801fdcff0"
+      },
+      "entries": [
+        {
+          "key": "pheasant-hen",
+          "span": 0.78,
+          "near": 34032,
+          "far": 1492,
+          "parts": 10
+        },
+        {
+          "key": "grey-partridge",
+          "span": 0.48,
+          "near": 33350,
+          "far": 1492,
+          "parts": 10
+        },
+        {
+          "key": "common-quail",
+          "span": 0.34,
+          "near": 33350,
+          "far": 1492,
+          "parts": 10
+        },
+        {
+          "key": "capercaillie",
+          "span": 1.25,
+          "near": 35234,
+          "far": 1492,
+          "parts": 10
+        },
+        {
+          "key": "black-grouse",
+          "span": 0.74,
+          "near": 34154,
+          "far": 1492,
+          "parts": 10
+        },
+        {
+          "key": "hazel-grouse",
+          "span": 0.54,
+          "near": 34822,
+          "far": 1492,
+          "parts": 10
+        },
+        {
+          "key": "rock-ptarmigan",
+          "span": 0.55,
+          "near": 34622,
+          "far": 1492,
+          "parts": 10
+        }
+      ]
+    },
+    "equines": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-equines.glb",
+        "bytes": 7512732,
+        "sha256": "597b4b1f48e7b0e0f6a5b9893c4fe49b4bc01b2b4c09105f7748647a854ab5d5"
+      },
+      "far": {
+        "file": "animals-equines-far.glb",
+        "bytes": 328184,
+        "sha256": "823a42f2f97ce21ac73e419057a9e4f3b7c19e1fdb926258ec24f91bd24463c8"
+      },
+      "entries": [
+        {
+          "key": "horse",
+          "span": 2.5559258843446453,
+          "near": 40244,
+          "far": 1800,
+          "parts": 1
+        },
+        {
+          "key": "grey-horse",
+          "span": 2.4698906548949164,
+          "near": 40244,
+          "far": 1800,
+          "parts": 1
+        },
+        {
+          "key": "draft-horse",
+          "span": 2.8125054052420286,
+          "near": 40658,
+          "far": 1800,
+          "parts": 1
+        },
+        {
+          "key": "pony",
+          "span": 1.6927207465945073,
+          "near": 40658,
+          "far": 1800,
+          "parts": 1
+        },
+        {
+          "key": "foal",
+          "span": 1.4408482079709455,
+          "near": 40244,
+          "far": 1800,
+          "parts": 1
+        },
+        {
+          "key": "donkey",
+          "span": 1.9911629441465237,
+          "near": 37884,
+          "far": 1800,
+          "parts": 1
+        }
+      ]
+    },
+    "cattle": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-cattle.glb",
+        "bytes": 5956044,
+        "sha256": "4bdd85430b0d804c3b82e711e24fd720e779be57e2039db34fa98f11a62f11c1"
+      },
+      "far": {
+        "file": "animals-cattle-far.glb",
+        "bytes": 318308,
+        "sha256": "ec5ddfdd6ac7e91ef4a0d4271dcf82f799b44ca3f416f9a720206d8e111f78d7"
+      },
+      "entries": [
+        {
+          "key": "cow",
+          "span": 2.5273351539735383,
+          "near": 35360,
+          "far": 1654,
+          "parts": 1
+        },
+        {
+          "key": "simmental-cow",
+          "span": 2.397067892477982,
+          "near": 36220,
+          "far": 1794,
+          "parts": 1
+        },
+        {
+          "key": "highland-cow",
+          "span": 2.1543541890543807,
+          "near": 36863,
+          "far": 1794,
+          "parts": 1
+        },
+        {
+          "key": "bull",
+          "span": 2.65482294050385,
+          "near": 35716,
+          "far": 1794,
+          "parts": 1
+        },
+        {
+          "key": "calf",
+          "span": 1.1917434248954681,
+          "near": 34856,
+          "far": 1654,
+          "parts": 1
+        },
+        {
+          "key": "water-buffalo",
+          "span": 2.5792986323070473,
+          "near": 35716,
+          "far": 1794,
+          "parts": 1
+        }
+      ]
+    },
+    "flock": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-flock.glb",
+        "bytes": 8116208,
+        "sha256": "572a2fd4973dc25696c14865bbedaf308cc45bcdfb84e9b88e1081a4ac205abe"
+      },
+      "far": {
+        "file": "animals-flock-far.glb",
+        "bytes": 415936,
+        "sha256": "f84c30d1a4d6b844f77721b3163b953eb97308088694423839c5ee543a599dd2"
+      },
+      "entries": [
+        {
+          "key": "sheep",
+          "span": 1.1889148708062152,
+          "near": 34608,
+          "far": 1640,
+          "parts": 1
+        },
+        {
+          "key": "ram",
+          "span": 1.4241607994766585,
+          "near": 36188,
+          "far": 1780,
+          "parts": 1
+        },
+        {
+          "key": "lamb",
+          "span": 0.6454154850209343,
+          "near": 34608,
+          "far": 1640,
+          "parts": 1
+        },
+        {
+          "key": "goat",
+          "span": 1.2762903302976558,
+          "near": 37556,
+          "far": 1888,
+          "parts": 1
+        },
+        {
+          "key": "billy-goat",
+          "span": 1.5709877655519595,
+          "near": 38163,
+          "far": 1828,
+          "parts": 1
+        },
+        {
+          "key": "goat-kid",
+          "span": 0.565783108887387,
+          "near": 34608,
+          "far": 1640,
+          "parts": 1
+        },
+        {
+          "key": "alpaca",
+          "span": 1.4613245903189633,
+          "near": 35429,
+          "far": 1640,
+          "parts": 1
+        },
+        {
+          "key": "llama",
+          "span": 2.0236437151221605,
+          "near": 35477,
+          "far": 1640,
+          "parts": 1
+        }
+      ]
+    },
+    "farmyard": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-farmyard.glb",
+        "bytes": 4481952,
+        "sha256": "c5e421b22e1d9525105d2924b911b6098c5280f70e3ff74005abb6a1bd031682"
+      },
+      "far": {
+        "file": "animals-farmyard-far.glb",
+        "bytes": 265084,
+        "sha256": "9cb75f33651ad0c21089bcc5f977dec83ba87ac6998888087cf55163068518b1"
+      },
+      "entries": [
+        {
+          "key": "pig",
+          "span": 1.643285220504265,
+          "near": 33260,
+          "far": 1764,
+          "parts": 1
+        },
+        {
+          "key": "saddleback-pig",
+          "span": 1.6941166207591298,
+          "near": 33260,
+          "far": 1764,
+          "parts": 1
+        },
+        {
+          "key": "piglet",
+          "span": 0.5202125057224418,
+          "near": 33260,
+          "far": 1764,
+          "parts": 1
+        },
+        {
+          "key": "domestic-rabbit",
+          "span": 0.36,
+          "near": 31435,
+          "far": 1762,
+          "parts": 1
+        },
+        {
+          "key": "lop-rabbit",
+          "span": 0.382,
+          "near": 31435,
+          "far": 1762,
+          "parts": 1
+        }
+      ]
+    },
+    "companions": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-companions.glb",
+        "bytes": 5149504,
+        "sha256": "217e7f305d5cc0b3b3beca78ab0556904a699dab33803821d51b4efda8e4f3db"
+      },
+      "far": {
+        "file": "animals-companions-far.glb",
+        "bytes": 217152,
+        "sha256": "5c581d95454f1a7c20bdfa5862de5e7f553d8e3283dd1c4c95f177e263fd86e3"
+      },
+      "entries": [
+        {
+          "key": "border-collie",
+          "span": 1.318902533,
+          "near": 42524,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "shepherd-dog",
+          "span": 1.635123728,
+          "near": 42524,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "dachshund",
+          "span": 0.8856133339999999,
+          "near": 41167,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "kitten",
+          "span": 0.38079586400000004,
+          "near": 41931,
+          "far": 1848,
+          "parts": 1
+        }
+      ]
+    },
+    "cats": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-cats.glb",
+        "bytes": 8249048,
+        "sha256": "cd3397ec9948554a976dfcb02d68640338f6359a266302692098ddf0669f8328"
+      },
+      "far": {
+        "file": "animals-cats-far.glb",
+        "bytes": 325072,
+        "sha256": "a832180adde07ccbf13e1b3d7dfe1b74a7413173e58dde5e36e9836dbb68d19a"
+      },
+      "entries": [
+        {
+          "key": "persian-cat",
+          "span": 0.56403852,
+          "near": 45088,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "persian-kitten",
+          "span": 0.326600848,
+          "near": 45088,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "norwegian-forest-cat",
+          "span": 0.85198058,
+          "near": 45760,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "norwegian-forest-kitten",
+          "span": 0.4271487760000001,
+          "near": 44787,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "siamese-cat",
+          "span": 0.774190923,
+          "near": 41931,
+          "far": 1848,
+          "parts": 1
+        },
+        {
+          "key": "siamese-kitten",
+          "span": 0.38729600900000005,
+          "near": 41931,
+          "far": 1848,
+          "parts": 1
+        }
+      ]
+    },
+    "poultry": {
+      "source": "animaJS",
+      "near": {
+        "file": "animals-poultry.glb",
+        "bytes": 5888192,
+        "sha256": "987007c1142ab334f54dc0fc5960f6ee4f84d73cbc0b7e49edc859f654cfb28f"
+      },
+      "far": {
+        "file": "animals-poultry-far.glb",
+        "bytes": 441056,
+        "sha256": "1b5f27a0f537d7f9e2925d224a801505820ec9f4dfecce44e0627e7277766c26"
+      },
+      "entries": [
+        {
+          "key": "rooster",
+          "span": 0.93,
+          "near": 35772,
+          "far": 2038,
+          "parts": 10
+        },
+        {
+          "key": "hen",
+          "span": 0.74,
+          "near": 33694,
+          "far": 1846,
+          "parts": 10
+        },
+        {
+          "key": "chick",
+          "span": 0.24,
+          "near": 29188,
+          "far": 1630,
+          "parts": 10
+        },
+        {
+          "key": "turkey",
+          "span": 1.45,
+          "near": 35024,
+          "far": 1926,
+          "parts": 10
+        },
+        {
+          "key": "guinea-fowl",
+          "span": 0.72,
+          "near": 35300,
+          "far": 2070,
+          "parts": 10
+        },
+        {
+          "key": "domestic-duck",
+          "span": 0.8200000000000001,
+          "near": 29788,
+          "far": 1738,
+          "parts": 10
+        },
+        {
+          "key": "domestic-goose",
+          "span": 1.55,
+          "near": 32684,
+          "far": 1866,
+          "parts": 10
+        }
+      ]
+    }
+  },
+  "insects": {
+    "notice": "InsectWorld.txt",
+    "packs": {
+      "core": {
+        "source": "InsectWorld by xr843 (MIT), adapted by animaJS",
+        "near": {
+          "file": "insects.glb",
+          "bytes": 1799156,
+          "sha256": "3fa111393449c9ae6e23ad621c4f5ce3ac396204a89d4a97a17cce4b1d8d634f"
+        },
+        "far": {
+          "file": "insects-far.glb",
+          "bytes": 385084,
+          "sha256": "0e34d4f65f4a1e57903f2fb450233a33925adca1ad4fcb159b858e9acddc3c7f"
+        },
+        "entries": [
+          {
+            "key": "dragonfly"
+          },
+          {
+            "key": "bumblebee"
+          },
+          {
+            "key": "ground-beetle"
+          },
+          {
+            "key": "damselfly"
+          },
+          {
+            "key": "hoverfly"
+          },
+          {
+            "key": "hawk-moth"
+          },
+          {
+            "key": "whirligig-beetle"
+          },
+          {
+            "key": "caddisfly"
+          }
+        ]
+      },
+      "meadow": {
+        "source": "InsectWorld by xr843 (MIT), adapted by animaJS",
+        "near": {
+          "file": "insects-meadow.glb",
+          "bytes": 2104260,
+          "sha256": "12ea0e6f450427eb41bcf27d70ee8eb42e37cc9ec07ca5d033883a0606577974"
+        },
+        "far": {
+          "file": "insects-meadow-far.glb",
+          "bytes": 511576,
+          "sha256": "8fa98ad7b3fb56a9273fdbdf150fc1b97b11a95ae7856413b9b7304ec3c87a8f"
+        },
+        "entries": [
+          {
+            "key": "honeybee"
+          },
+          {
+            "key": "ladybird"
+          },
+          {
+            "key": "monarch-butterfly"
+          },
+          {
+            "key": "swallowtail"
+          },
+          {
+            "key": "flower-chafer"
+          },
+          {
+            "key": "lacewing"
+          },
+          {
+            "key": "robber-fly"
+          },
+          {
+            "key": "checkered-beetle"
+          }
+        ]
+      },
+      "butterflies": {
+        "source": "InsectWorld by xr843 (MIT), adapted by animaJS",
+        "near": {
+          "file": "insects-butterflies.glb",
+          "bytes": 4192444,
+          "sha256": "0799202438337fbd190bb7f36392d498d0664ee614c666ebbd522f8979b1e550"
+        },
+        "far": {
+          "file": "insects-butterflies-far.glb",
+          "bytes": 375824,
+          "sha256": "4133eaef1af7d482057d1376dd60eea6fc557badfc8bd724d40a39e07e3cba41"
+        },
+        "entries": [
+          {
+            "key": "small-white"
+          },
+          {
+            "key": "brimstone"
+          },
+          {
+            "key": "orange-tip"
+          },
+          {
+            "key": "peacock"
+          },
+          {
+            "key": "small-tortoiseshell"
+          },
+          {
+            "key": "red-admiral"
+          },
+          {
+            "key": "common-blue"
+          },
+          {
+            "key": "meadow-brown"
+          },
+          {
+            "key": "old-world-swallowtail"
+          },
+          {
+            "key": "marbled-white"
+          },
+          {
+            "key": "comma"
+          },
+          {
+            "key": "speckled-wood"
+          }
+        ]
+      },
+      "lowlands": {
+        "source": "InsectWorld by xr843 (MIT), adapted by animaJS",
+        "near": {
+          "file": "insects-lowlands.glb",
+          "bytes": 1140308,
+          "sha256": "e579a9e7acfca53151648a3a937fb69f31743555f59afc850ecf7a3f2fc6736b"
+        },
+        "far": {
+          "file": "insects-lowlands-far.glb",
+          "bytes": 234988,
+          "sha256": "edc842e630a183f372e085571b107665f5c6005cd46ab589ed2325aaf040b3b1"
+        },
+        "entries": [
+          {
+            "key": "rose-chafer"
+          },
+          {
+            "key": "european-stag"
+          },
+          {
+            "key": "firebug"
+          },
+          {
+            "key": "garden-ant"
+          },
+          {
+            "key": "european-hornet"
+          },
+          {
+            "key": "red-mason-bee"
+          },
+          {
+            "key": "pond-skater"
+          },
+          {
+            "key": "great-green"
+          },
+          {
+            "key": "common-earwig"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -19,6 +19,9 @@ import { setShadows } from '../render/shadows.js';
 import { cutoutTexture } from '../render/textures.js';
 import { GROUND_TONE } from './ground-look.js';
 import { hash, placeProps } from './floor-props.js';
+import { KINDS_MORE, PLANTS, PROFILES, ROCKS, profileOf, shapesOf } from './plants/kinds.js';
+import { loadShapes } from './plants/shapes.js';
+import { registerFlag } from '../ui/flags.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const noise = (x, z) =>
@@ -305,17 +308,33 @@ function seedling() {
 // Instances carry `aMore` = (cell of the picture: column, row; its own random number; bend in the wind, metres)
 const uFocus = { value: new THREE.Vector3() };
 export const uBare = { value: new THREE.Vector3(1e6, 1e6, 0) }; // a round place where nothing grows: x, z, radius (the board of a breakdancer, js/move/break-mode.js)
-const FADE = (reach) => `
+// band: a kind drawn in two levels of detail hands over at this many metres from the focus: > 0 the fine level (gone
+// beyond it), < 0 the coarse one (gone within it), over 2 m, each shrinking as the other grows
+const FADE = (reach, band = 0) => `
   attribute vec4 aMore; uniform vec3 uFocus; uniform vec3 uBare;
-  float nsStand( vec3 at ) { float d = distance( at.xz, uFocus.xz ) / ${reach.toFixed(1)}; return smoothstep( 0.0, 0.16, 1.0 - d * ( 0.35 + 0.65 * d ) - aMore.z * 0.84 ) * smoothstep( 0.0, 0.3, distance( at.xz, uBare.xy ) - uBare.z ); }`;
+  float nsStand( vec3 at ) { float d = distance( at.xz, uFocus.xz ) / ${reach.toFixed(1)}; return smoothstep( 0.0, 0.16, 1.0 - d * ( 0.35 + 0.65 * d ) - aMore.z * 0.84 ) * smoothstep( 0.0, 0.3, distance( at.xz, uBare.xy ) - uBare.z )${
+    band
+      ? ` * ${band > 0 ? '( 1.0 - ' : '( '}smoothstep( ${(Math.abs(band) - 1).toFixed(1)}, ${(Math.abs(band) + 1).toFixed(1)}, d * ${reach.toFixed(1)} ) )`
+      : ''
+  }; }`;
 const PLACE = (
   wind,
 ) => `{ vec3 at = ( modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ) ).xyz; transformed *= nsStand( at );
   ${wind ? 'float h = max( transformed.y, 0.0 ); float tall = length( instanceMatrix[ 1 ].xyz ); vec3 push = nsWindAt( at, aMore.w * h * h * tall ) * 1.6; transformed += push * mat3( instanceMatrix ) / max( dot( instanceMatrix[ 0 ].xyz, instanceMatrix[ 0 ].xyz ), 1e-6 );' : ''} }`;
-function standing(m, id, reach, { wind = false, cells = false, through = 0, glow = 0, flatNormal = false } = {}) {
+function standing(
+  m,
+  id,
+  reach,
+  { wind = false, cells = false, through = 0, glow = 0, flatNormal = false, band = 0 } = {},
+) {
   return addShaderHook(m, `ns-floor-${id}-${reach}`, (sh) => {
     uniforms(sh, { uBare, uFocus });
-    injectAfter(sh, 'vertex', 'common', FADE(reach) + (wind ? WIND_GLSL : '') + (cells ? '\nvarying float vTip;' : ''));
+    injectAfter(
+      sh,
+      'vertex',
+      'common',
+      FADE(reach, band) + (wind ? WIND_GLSL : '') + (cells ? '\nvarying float vTip;' : ''),
+    );
     injectAfter(sh, 'vertex', 'begin_vertex', PLACE(wind) + (cells ? ' vTip = 1.0 - uv.y;' : ''));
     if (cells) {
       injectAfter(sh, 'vertex', 'uv_vertex', 'vMapUv = ( aMore.xy + uv ) / 4.0;');
@@ -345,7 +364,7 @@ function standing(m, id, reach, { wind = false, cells = false, through = 0, glow
       sh,
       'fragment',
       'lights_physical_fragment',
-      'material.specularColor *= 0.5; material.specularF90 = 0.25;',
+      'material.specularColor *= 0.5; material.specularColorBlended = material.specularColor; material.specularF90 = 0.25;',
     );
   });
 }
@@ -368,10 +387,7 @@ function grassy(m, id, reach, maps) {
       'begin_vertex',
       PLACE(true) +
         `{ vec4 w = modelMatrix * instanceMatrix * vec4( 0.0, 0.0, 0.0, 1.0 ); float px = distance( w.xyz, cameraPosition ) * 0.00085; transformed += side * max( 0.0, px - 0.005 ) / length( instanceMatrix[ 0 ].xyz ) * nsStand( w.xyz );
-      vec2 p = w.xz; vec4 t = texture2DLodEXT( uTint, ( p - uRect.xy ) * uRect.zw, 0.0 ); vGrass = textureLod( uFloorA, vec3( p * 0.55, 5.0 ), 5.5 ).rgb * gMeadow( p ) * gTone( p, gWide( p ), t.rgb, 0.45 ); vBlade = uv; }`.replace(
-          'texture2DLodEXT',
-          'textureLod',
-        ),
+      vec2 p = w.xz; vec4 t = textureLod( uTint, ( p - uRect.xy ) * uRect.zw, 0.0 ); vGrass = textureLod( uFloorA, vec3( p * 0.55, 5.0 ), 5.5 ).rgb * gMeadow( p ) * gTone( p, gWide( p ), t.rgb, 0.45 ); vBlade = uv; }`,
     );
     injectAfter(sh, 'fragment', 'common', 'varying vec3 vGrass; varying vec2 vBlade;\n#define NS_THROUGH 0.45');
     injectAfter(
@@ -386,7 +402,7 @@ function grassy(m, id, reach, maps) {
       sh,
       'fragment',
       'lights_physical_fragment',
-      'material.specularColor *= 0.5; material.specularF90 = 0.2;',
+      'material.specularColor *= 0.5; material.specularColorBlended = material.specularColor; material.specularF90 = 0.2;',
     );
     injectAfter(
       sh,
@@ -444,6 +460,67 @@ function contactMaterial(reach) {
   });
 }
 let depthOf = null;
+
+// ---------------------------------------------------------------- the wild plants and stones of js/world/plants/ (WeedsJS, GeoloJS)
+// ?plants=0, or the row in the settings: only the grass, the leaves and the stones above (faster on an old phone)
+export const MORE = registerFlag({
+  name: 'plants',
+  type: 'switch',
+  def: true,
+  label: 'Wild flowers and stones',
+  help: 'Flowers, ferns, reeds and scree on the ground. Off is faster on an old phone.',
+  onChange: (on) => ctx.foliage?.setMore?.(on),
+});
+// a plant: the colours of its own points, a little light through its leaves, darker low down where the grass shades it;
+// green parts a little deeper, to sit with the grass of the place (flowers keep their colour)
+const wildPlant = (reach, band) =>
+  addShaderHook(
+    standing(newMat('blade', { vertexColors: true }), `more-plant-${band}`, reach, { wind: true, glow: 0.22, band }),
+    'ns-more-plant',
+    (sh) => {
+      injectAfter(sh, 'vertex', 'common', 'varying float vLow;');
+      injectAfter(sh, 'vertex', 'begin_vertex', 'vLow = position.y;');
+      injectAfter(sh, 'fragment', 'common', 'varying float vLow;');
+      injectAfter(
+        sh,
+        'fragment',
+        'color_fragment',
+        'diffuseColor.rgb *= mix( 0.45, 1.0, smoothstep( 0.0, 0.45, vLow ) ) * mix( 1.0, 0.64, smoothstep( 0.0, 0.06, vColor.g - max( vColor.r, vColor.b ) ) );',
+      );
+    },
+  );
+const uRockTone = { value: 0.55 }; // js/world/plants/kinds.js profile.tone
+// a stone: its own colours (GeoloJS's beds and grain), moss and dust on what looks up where it is patchy
+const wildRock = (reach, band, moss) =>
+  addShaderHook(
+    standing(newMat('prop', { vertexColors: true }), `more-rock-${band}`, reach, { band }),
+    `ns-more-rock-${moss.toFixed(2)}`,
+    (sh) => {
+      uniforms(sh, { uRockTone });
+      injectAfter(sh, 'vertex', 'common', 'varying float vLow;');
+      injectAfter(sh, 'vertex', 'begin_vertex', 'vLow = position.y;');
+      injectAfter(sh, 'fragment', 'common', GROUND_TONE + 'uniform float uRockTone; varying float vLow;');
+      injectAfter(
+        sh,
+        'fragment',
+        'color_fragment',
+        `{ vec3 w = cameraPosition - vViewPosition * mat3( viewMatrix ); float up = normalize( vNormal * mat3( viewMatrix ) ).y, g = gV( w.xz * 3.0 ) * 0.6 + gV( w.xz * 11.0 ) * 0.4;
+  diffuseColor.rgb *= uRockTone * mix( 0.55, 1.0, smoothstep( 0.0, 0.3, vLow ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.062, 0.078, 0.026 ) * ( 0.8 + 0.5 * g ), ${moss.toFixed(2)} * smoothstep( 0.45, 0.8, up * 0.6 + g * 0.6 ) ); }`,
+      );
+    },
+  );
+// share of a kind's spots a species can take in any place (its largest weight in a mix)
+function shareOf(kind, name) {
+  let most = 0;
+  for (const P of Object.values(PROFILES)) {
+    const mix = P[kind];
+    if (!mix || !P.density[kind] || !(name in mix)) continue;
+    const sum = Object.values(mix).reduce((a, b) => a + b, 0);
+    most = Math.max(most, mix[name] / sum);
+  }
+  return most;
+}
 
 // ---------------------------------------------------------------- the kinds
 // step = size of a square in metres, reach = how far from the camera, room = most of them at once, tilt = lies on the slope (1) or stands up (0)
@@ -645,12 +722,17 @@ export class ForestFloor {
     this.props = [];
     this.queue = [];
     this.site = null;
-    this.dense = [1, 1];
+    this.dense = [1, 1, 1];
+    this.nearOn = true;
+    this.moreOn = MORE.value;
+    this.profile = profileOf('');
     this.maps = { tint: { value: null }, rect: { value: new THREE.Vector4() } };
   }
 
   // loads the pictures and models; resolves when everything can be drawn
   async load() {
+    const shapes = loadShapes();
+    shapes.catch(() => {});
     defineMaterial('cover', {
       type: 'standard',
       roughness: 0.85,
@@ -743,6 +825,12 @@ export class ForestFloor {
       });
       this.kinds.push({ name, K, meshes, at: null, spots: K.sink ? this.spots(use, 30) : null });
     }
+    try {
+      const S = await shapes;
+      for (const [name, K] of Object.entries(KINDS_MORE)) this.kinds.push(this.moreKind(name, K, S));
+    } catch (e) {
+      this.moreTrouble = e.message; // the page goes on with the grass and the leaves
+    }
     this.propMeshes = {};
     this.propSpots = this.spots(600, 60);
     for (const [kind, p] of Object.entries(PROPS))
@@ -755,6 +843,47 @@ export class ForestFloor {
         return o;
       });
     return this;
+  }
+  // one kind of js/world/plants/kinds.js: for every shape it may take, its meshes far off and (K.near) close up
+  moreKind(name, K, S) {
+    const use = this.light ? K.room / 5 : K.room,
+      meshes = [],
+      sets = new Map(),
+      mats = {},
+      names = [...new Set(Object.values(PROFILES).flatMap((P) => (P.density[name] ? shapesOf(name, P) : [])))];
+    const material = (band) =>
+      (mats[band] ??= K.flora ? wildPlant(K.reach, band) : wildRock(K.reach, band, K.moss ?? 0.4));
+    for (const n of names) {
+      const set = { far: [], near: [] },
+        share = K.flora ? shareOf(name, n) : ROCKS.liths.length / names.length;
+      for (const lod of K.near ? ['far', 'near'] : ['far']) {
+        const key = lod === 'far' ? 'far' : 'mid',
+          geos = K.flora
+            ? Array.from({ length: PLANTS[n][lod === 'far' ? 0 : 1] }, (_, v) => S.get(`${n}:${key}${v}`))
+            : [S.get(`${n}:${key}`)];
+        for (const g of geos) {
+          if (!g) continue;
+          const room =
+              Math.ceil((use * (lod === 'near' ? 0.25 : 1) * Math.min(1, share * 1.8 + 0.04)) / geos.length) + 8,
+            o = this.instanced(g, material(K.near ? (lod === 'near' ? K.near : -K.near) : 0), room, !!K.cast);
+          o.name = `floor ${name} ${n} ${lod}`;
+          o.userData.size = g.userData.size;
+          o.castShadow = !!K.cast;
+          set[lod].push(meshes.push(o) - 1);
+        }
+      }
+      sets.set(n, set);
+    }
+    return { name, K, meshes, sets, more: true, at: null, spots: K.cast ? this.spots(Math.ceil(use / 2), 30) : null };
+  }
+  // the foot of a wall of rock (a place this repository made, js/world/place/): scree gathers there
+  footAt(x, y, z) {
+    const sk = this.site.skins?.[0];
+    return !!sk && sk.near(x, y + 0.8, z, 2.4);
+  }
+  setMore(on) {
+    this.moreOn = !!on;
+    for (const k of this.kinds) if (k.more) k.at = null;
   }
   // `room` flat dark patches for what touches the ground
   spots(room, reach) {
@@ -779,9 +908,11 @@ export class ForestFloor {
     return o;
   }
 
-  // how much of it there is, 0..1 (quality tiers): plants and litter, stones and twigs
-  setDensity(cover, props) {
-    this.dense = [cover, props];
+  // how much of it there is, 0..1 (quality tiers): plants and litter, stones and twigs, wild flowers and ferns (flora);
+  // near: the finer shapes close up (js/world/plants/)
+  setDensity(cover, props, flora = cover, near = true) {
+    this.dense = [cover, props, flora];
+    this.nearOn = near;
     this.work = null;
     this.queue.length = 0;
     for (const k of this.kinds) k.at = null;
@@ -792,6 +923,8 @@ export class ForestFloor {
   }
   setSite(site) {
     this.site = site;
+    this.profile = profileOf(site?.name || '');
+    uRockTone.value = this.profile.tone;
     if (site?.maps) {
       this.maps.tint.value = site.maps.tint;
       this.maps.rect.value = site.maps.rect;
@@ -868,7 +1001,7 @@ export class ForestFloor {
     at.x += (focus.x - camera.x) * k;
     at.z += (focus.z - camera.z) * k;
     for (const q of this.kinds) {
-      const s = Math.max(1.6, q.K.reach * MARGIN) * 0.6;
+      const s = Math.max(1.6, q.K.reach * (q.K.margin ?? MARGIN)) * 0.6;
       if ((!q.at || Math.hypot(q.at.x - at.x, q.at.z - at.z) > s) && !this.queue.includes(q)) this.queue.push(q);
     }
     const all = this.kinds.some((q) => !q.at) || ctx.SHOT; // at first, and for a still picture, everything at once; then one kind a frame
@@ -885,15 +1018,19 @@ export class ForestFloor {
   *fill(q, at) {
     const K = q.K,
       step = K.step * (this.light ? 2 : 1),
-      spare = Math.max(1.6, K.reach * MARGIN),
+      spare = Math.max(1.6, K.reach * (K.margin ?? MARGIN)),
       R = K.reach + spare,
       slack = spare / K.reach,
       n = q.meshes.map(() => 0),
-      salt = q.name.length * 100 + q.name.charCodeAt(0);
+      salt = q.name.length * 100 + q.name.charCodeAt(0) + (q.more ? 7919 : 0);
     at = q.at = at.clone();
     let until = yield,
       spots = 0;
-    const most = this.dense[q.K.file && q.name !== 'fern' ? 1 : 0];
+    let most = this.dense[K.file && q.name !== 'fern' ? 1 : 0];
+    if (q.more) {
+      most = this.moreOn ? this.dense[K.flora ? 2 : 1] : 0;
+      if (most < (K.least || 0)) most = 0;
+    }
     const x0 = Math.floor((at.x - R) / step),
       x1 = Math.ceil((at.x + R) / step),
       z0 = Math.floor((at.z - R) / step),
@@ -914,7 +1051,59 @@ export class ForestFloor {
           continue; // the shader would hide it: the same rule, with the distance the camera may still go
         const c = this.look(x, z, _c, !!K.steep);
         if (!c || (!K.wet && c.brim > -0.04)) continue;
-        if (this.site.rocks && (K.wet || (K.stone && c.water > -4))) continue; // there the creek has its own (js/world/creek)
+        if (this.site.rocks && !q.more && (K.wet || (K.stone && c.water > -4))) continue; // there the creek has its own (js/world/creek)
+        if (q.more) {
+          // a wild plant or stone (js/world/plants/kinds.js): the kind says if and what; the finer shape close up, the
+          // coarser one farther off, both in the 2 m where one hands over to the other
+          c.P = this.profile;
+          if (K.foot) c.foot = this.footAt(x, c.y, z);
+          if (!K.grow(c, r)) continue;
+          const name = K.pick(c, r),
+            set = q.sets.get(K.rock ? c.P.rock + ':' + name : name);
+          if (!set) continue;
+          const size = K.size(name, c, r);
+          if (this.blocked(x, z, size * 0.3)) continue;
+          if (!K.steep) this.slope(c, x, z);
+          const m = d * K.reach,
+            fine = K.near && this.nearOn && set.near.length,
+            turn = r(15) * 6.283,
+            high = K.rock ? 0.8 + 0.4 * r(16) : 0.85 + 0.3 * r(16);
+          let B = null;
+          for (const list of fine ? [set.near, set.far] : [set.far]) {
+            if (fine && (list === set.near ? m > K.near + 1 + spare : m < K.near - 1 - spare)) continue;
+            const j = list[Math.floor(r(14) * list.length)],
+              o = q.meshes[j],
+              i = n[j];
+            if (i >= o.instanceMatrix.count) continue;
+            n[j]++;
+            const N = (o.userData.next ??= {
+              m: new Float32Array(o.instanceMatrix.array.length),
+              a: new Float32Array(o.instanceMatrix.count * 4),
+            });
+            B = o.userData.size;
+            const y =
+              c.y - (K.sink ? (K.sink + 0.45 * Math.max(0, 1 - B.y / Math.max(B.x, B.z) / 0.45)) * B.y * size : 0);
+            put(N, i, x, y, z, size, turn, c, K.tilt, 1, high);
+            N.a.set([0, 0, own, K.bend || 0], i * 4);
+          }
+          if (B && q.spots && spots < q.spots.instanceMatrix.count && size > 0.25) {
+            put(
+              { m: q.spots.instanceMatrix.array },
+              spots,
+              x,
+              c.y + 0.025,
+              z,
+              0.62 * Math.max(B.x, B.z) * size + 0.05,
+              0,
+              c,
+              1,
+              1,
+              1,
+            );
+            q.spots.geometry.attributes.aMore.setXYZW(spots++, 0, 0, own, 0.5);
+          }
+          continue;
+        }
         const size = K.grow(c, r);
         if (!size || this.blocked(x, z, size * 0.3)) continue;
         if (!K.steep) this.slope(c, x, z);

@@ -3,7 +3,7 @@
 // haze. Only a picture: nobody can walk there (js/move/world.js keepOnTile). It takes the place of js/world/edge.js.
 import * as THREE from 'three';
 import { ctx } from '../../ctx.js';
-import { addShaderHook, injectAfter } from '../../render/hooks.js';
+import { patchShader, addShaderHook, injectAfter } from '../../render/hooks.js';
 import { uniforms } from '../../render/look-materials.js';
 import { defineMaterial, newMat } from '../../render/materials.js';
 import { setShadows } from '../../render/shadows.js';
@@ -140,7 +140,8 @@ export const farHook = (own) => (sh) => {
   injectAfter(sh, 'vertex', 'begin_vertex', 'vFar = position; vFarN = normal; vFarA = vec4( aFar.xyz, aOut );');
   injectAfter(sh, 'fragment', 'lights_pars_begin', FAR_GLSL);
   injectAfter(sh, 'fragment', 'alphamap_fragment', 'diffuseColor.rgb = farLook( diffuseColor.rgb, vFarA.w );');
-  if (own) sh.fragmentShader = sh.fragmentShader.replace('gN = vec3( 0.0, 1.0, 0.0 );', 'gN = normalize( vFarN );');
+  if (own)
+    sh.fragmentShader = patchShader(sh.fragmentShader, ['gN = vec3( 0.0, 1.0, 0.0 );', 'gN = normalize( vFarN );']);
   else
     injectAfter(
       sh,
@@ -150,12 +151,13 @@ export const farHook = (own) => (sh) => {
     );
   const look = 'nsLook( cameraPosition - vViewPosition * mat3( viewMatrix ) );',
     chunk = THREE.ShaderChunk.lights_fragment_begin;
-  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', () =>
-    chunk.replace(
+  sh.fragmentShader = patchShader(sh.fragmentShader, [
+    '#include <lights_fragment_begin>',
+    patchShader(chunk, [
       look,
       `${look}\n float fOut = smoothstep( 0.0, 40.0, vFarA.w ); nsShadeHere = mix( nsShadeHere, vFarA.y, fOut ); nsOpen = mix( nsOpen, 1.0, fOut );`,
-    ),
-  );
+    ]),
+  ]);
   injectAfter(
     sh,
     'fragment',

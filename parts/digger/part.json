@@ -1,0 +1,22 @@
+{
+  "what": "A bulldozer and a backhoe that dig, push and dump dirt in a heightfield that keeps its volume and slides to 35 degrees.",
+  "entries": [
+    "js/dig/dirt.js",
+    "js/dig/machines.js",
+    "js/dig/dig-site.js",
+    "js/dig/dirt-look.js",
+    "js/dig/machine-look.js"
+  ],
+  "assets": [],
+  "files": [
+    "js/dig/dig-site.js",
+    "js/dig/dirt-look.js",
+    "js/dig/dirt.js",
+    "js/dig/machine-look.js",
+    "js/dig/machines.js",
+    "parts/digger/example.js",
+    "parts/digger/host.js",
+    "vendor/three.core.js",
+    "vendor/three.module.js"
+  ]
+}

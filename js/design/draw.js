@@ -10,7 +10,9 @@ import { setShadows } from '../render/shadows.js';
 import { attachMarker, attachPos, box, deckMesh, ghostMarker, line, railing, tubeLine } from './parts.js';
 import { addSwingRider, solidRope } from './swing-rider.js';
 import { CLASSIC, NEW } from '../ui/flags.js';
-import { walkables } from '../move/design-world.js';
+import { SPAN_HALF, walkables } from '../move/design-world.js';
+import { TYPES } from '../scene-format.js';
+import { hostOf } from '../treehouse/ways.js';
 
 const WAYS = CLASSIC.value ? null : await import('../move/blockers.js'); // where a rail has its gap and a cabin its door: what is drawn is what Move mode meets
 
@@ -23,6 +25,12 @@ const DRAW = {
   hammock: drawHammock,
   portaledge: drawPortaledge,
   swing: drawSwing,
+  tarzan: drawTarzan,
+  zipline: drawZip,
+  ladder: drawWay,
+  stair: drawWay,
+  slide: drawWay,
+  pole: drawWay,
 };
 
 const merging = () => !CLASSIC.value && !!NEW.mergeParts; // a node test that draws without js/new.js gets the plain parts, which stand in the same places
@@ -35,7 +43,7 @@ export function drawComp(c, ev) {
   const { o, A, B } = ev,
     k = { c, ev, g, o, A, B, p: c.params, ghost: !!o.nofit, rootA: A.root.position };
   DRAW[c.type]?.(k);
-  if (c.type !== 'swing') markers(k);
+  if (c.type !== 'swing' && c.type !== 'tarzan') markers(k);
   if (!merging()) return setShadows(g);
   NEW.mergeParts(g); // one mesh per material instead of one per plank
   if (NEW.dress && !k.ghost) {
@@ -60,7 +68,7 @@ function evalQuietly(c) {
   if (A) A.spec.partner = was;
   return ev;
 }
-// the rail, with its gaps: to step off at, and where a bridge, a net or another deck begins
+// the rail, with its gaps: to step off at, where a bridge, a net or another deck begins, and where a ladder, stair, slide or pole arrives
 function rail(k, deck, w, l) {
   const { c, ghost } = k;
   const all =
@@ -69,8 +77,14 @@ function rail(k, deck, w, l) {
             WALKED.has(x.type) ? walkables(x, ctx.evals.get(x.id) || evalQuietly(x)) : [],
           )
         : null,
-    own = all?.find((s) => s.compId === c.id) || null;
-  k.rail = WAYS ? (own ? WAYS.railOf(own, all, ctx.site.groundAtWorld) : WAYS.railRuns(w, l, 'z+')) : null;
+    own = all?.find((s) => s.compId === c.id) || null,
+    gates = own
+      ? ctx.design.components
+          .filter((x) => TYPES[x.type]?.way && hostOf(ctx.design, x)?.id === c.id)
+          .map((x) => (ctx.evals.get(x.id) || evalQuietly(x)).way?.gate)
+          .filter(Boolean)
+      : [];
+  k.rail = WAYS ? (own ? WAYS.railOf(own, all, ctx.site.groundAtWorld, gates) : WAYS.railRuns(w, l, 'z+')) : null;
   railing(deck, w, l, k.rail);
 }
 function drawPlatform(k) {
@@ -87,8 +101,8 @@ function drawPlatform(k) {
   deck.rotation.y = yaw;
   g.add(deck);
   if (!ghost) deck.userData.walk = { w: p.w, l: p.l, top: 0.025 }; // Move mode: a floor the body can stand on
-  if (c.type === 'platform') rail(k, deck, p.w, p.l);
-  else {
+  if (c.type === 'platform' || p.timber) rail(k, deck, p.w, p.l);
+  if (c.type === 'cabin') {
     const room = new THREE.Group();
     room.position.copy(center);
     room.rotation.y = yaw;
@@ -169,7 +183,7 @@ function drawSpan({ c, g, o, p, ghost }) {
       P1: P1.clone(),
       P2: P2.clone(),
       sag,
-      half: c.type === 'net' ? p.width / 2 : 0.42,
+      half: c.type === 'net' ? p.width / 2 : SPAN_HALF[p.style] || 0.42,
       net: c.type === 'net',
     }; // Move mode: walkable line / net
   const at = (u, off = 0, extraY = 0) =>
@@ -346,4 +360,80 @@ function drawSwing(k) {
   }
   g.add(rope, body, head);
   addSwingRider({ compId: c.id, frames: res.run, W, rope, body, head, anchor });
+}
+
+// A zip line: its cable (js/treehouse/zipline.js cableOf); Move mode rides it from the evaluation (js/move/world.js zips)
+function drawZip({ g, ev, ghost, rootA }) {
+  const C = ev.zip;
+  if (ghost || !C) {
+    g.add(ghostMarker(rootA));
+    return;
+  }
+  const pts = Array.from({ length: 41 }, (_, i) => C.at(i / 40));
+  g.add(tubeLine(pts, 0x9aa3ab, 0.025));
+  const t = box(0.12, 0.1, 0.22, mat('steel'));
+  t.position.copy(C.at(Math.min(0.3, 1.2 / C.L))).add(new THREE.Vector3(0, -0.08, 0));
+  g.add(t);
+}
+// A Tarzan swing: its cable, and the rope as a rope swing has it
+function drawTarzan(k) {
+  const { g, ev, ghost } = k;
+  if (!ghost && ev.swing?.geo?.cable) {
+    const C = ev.swing.geo.cable;
+    g.add(
+      tubeLine(
+        Array.from({ length: 21 }, (_, i) => C.at(i / 20)),
+        0x9aa3ab,
+        0.025,
+      ),
+    );
+  }
+  drawSwing(k);
+}
+
+// A ladder, stair, slide or fire pole (js/treehouse/ways.js): plain parts for the tap and for ?classic=1, the surfaces it carries for
+// Move mode in userData.surfs. js/treehouse/ways-look.js dresses it.
+function drawWay({ c, g, ev, ghost, rootA }) {
+  const way = ev.way;
+  if (ghost || !way) {
+    g.add(ghostMarker(rootA));
+    return;
+  }
+  g.userData.surfs = way.surfs;
+  const L = way.look,
+    beam = (a, b, wd, h, m = mat('wood')) => {
+      const d = b.clone().sub(a),
+        bx = box(wd, h, d.length(), m);
+      bx.position.copy(a).lerp(b, 0.5);
+      bx.lookAt(b);
+      g.add(bx);
+      return bx;
+    };
+  if (c.type === 'ladder') {
+    const s = c.params.style === 'rope' ? 0.22 : 0.25;
+    for (const k of [-1, 1])
+      beam(L.from.clone().addScaledVector(way.t, k * s), L.to.clone().addScaledVector(way.t, k * s), 0.05, 0.05);
+    const n = Math.max(2, Math.round((L.to.y - L.from.y) / 0.3));
+    for (let i = 1; i < n; i++) {
+      const p = L.from.clone().lerp(L.to, i / n);
+      beam(p.clone().addScaledVector(way.t, -s), p.clone().addScaledVector(way.t, s), 0.04, 0.04);
+    }
+  } else if (c.type === 'pole') {
+    beam(L.from, L.to, 0.09, 0.09, mat('steel'));
+    beam(L.post.clone().setY(way.Y), L.post.clone().setY(L.to.y + 0.1), 0.1, 0.1);
+  } else if (c.type === 'stair' && c.params.style === 'straight') beam(L.low, L.high, 0.86, 0.06);
+  else if (c.type === 'stair') {
+    beam(L.C.clone(), L.C.clone().setY(L.Y + 1), 0.2, 0.2);
+    const n = Math.max(3, Math.round((L.Y - L.y0) / 0.38));
+    for (let i = 1; i <= n; i++) {
+      const a = L.a0 + (L.sweep * i) / n,
+        y = L.y0 + ((L.Y - L.y0) * i) / n;
+      beam(
+        new THREE.Vector3(L.C.x, y, L.C.z),
+        new THREE.Vector3(L.C.x + Math.cos(a) * L.R, y, L.C.z + Math.sin(a) * L.R),
+        0.34,
+        0.05,
+      );
+    }
+  } else if (c.type === 'slide') beam(L.start.clone().setY(L.bottom + 0.2), L.end, 0.62, 0.05);
 }

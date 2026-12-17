@@ -12,7 +12,7 @@
 // atan(v² / (g r)), the same number the rules hold him by.
 import { reach, setWorld } from './ik.js';
 import { follow, track } from './blend.js';
-import { qmul, qrot, qaxis, qbetween, clamp, smooth, ramp, wrap, lerp } from './quat.js';
+import { qmul, qrot, qaxis, qbetween, qlerp, clamp, smooth, ramp, wrap, lerp } from './quat.js';
 
 export const SKATE = 0.08,
   HA = 0.172,
@@ -657,6 +657,8 @@ function legs(A, b, I, snap, dt) {
       X = b.pos.x + c * x + s * z,
       Z = b.pos.z - s * x + c * z,
       h = height(X, Z);
+    if (f.fresh) f.come = snap ? 1 : 0; // from another movement: the legs come over to the skates' places, they are not there at once
+    f.come = Math.min(1, (f.come ?? 1) + dt / 0.3);
     if (f.fresh || snap) {
       f.y.x = h;
       f.y.v = 0;
@@ -775,8 +777,20 @@ function legs(A, b, I, snap, dt) {
     const out = v[k + 5] * sd,
       px = sy + cy * out + (s - sy) * 0.4,
       pz = cy - sy * out + (c - cy) * 0.4;
-    reach(rig, O, G, leg, ax, ay, az, { max: 0.9985, pole: [px, how === 'fall' ? -0.6 : 0.15, pz, 1], firm: true });
     qmul(Q, 0, Q, 0, A.flat[i], 0);
+    const come = f.come < 1 ? smooth(f.come) : 1,
+      e3 = leg[2] * 3;
+    if (come < 1) {
+      ax = lerp(G.p[e3], ax, come);
+      ay = Math.max(y0 + 0.06, lerp(G.p[e3 + 1], ay, come));
+      az = lerp(G.p[e3 + 2], az, come);
+      qlerp(Q, 0, G.q, leg[2] * 4, Q, 0, come);
+    }
+    reach(rig, O, G, leg, ax, ay, az, {
+      max: 0.9985,
+      pole: [px, how === 'fall' ? -0.6 : 0.15, pz, come],
+      firm: come === 1,
+    });
     setWorld(rig, O, G, leg[2], Q);
     for (let j = 0; j < 4; j++) O.r[leg[3] * 4 + j] = rig.restR[leg[3] * 4 + j];
     A.feet.free(i, G.p.subarray(leg[2] * 3, leg[2] * 3 + 3), G.q.subarray(leg[2] * 4, leg[2] * 4 + 4), snap ? 0 : dt);

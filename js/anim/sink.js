@@ -9,6 +9,7 @@ import { quality } from '../render/quality.js';
 import { setShadows } from '../render/shadows.js';
 import { registerFlag } from '../ui/flags.js';
 import { qlerp } from './quat.js';
+import { dressRunnerMaterial } from './humanoit-look.js';
 import { Extras } from './springs.js';
 
 const cut = { alphaTest: 0.35, side: THREE.DoubleSide };
@@ -147,15 +148,19 @@ export class Sink {
       if (!o.isMesh) return;
       o.frustumCulled = false; // its box is that of the rest pose at the origin
       const name = o.material.name;
+      const role = ROLES[name] || 'athleteSkin';
       o.material =
         shade ||
         own.get(name) ||
         own
           .set(
             name,
-            newMat(
-              ROLES[name] || 'athleteSkin',
-              Object.fromEntries(KEEP.filter((k) => o.material[k] != null).map((k) => [k, o.material[k]])),
+            dressRunnerMaterial(
+              newMat(
+                role,
+                Object.fromEntries(KEEP.filter((k) => o.material[k] != null).map((k) => [k, o.material[k]])),
+              ),
+              role,
             ),
           )
           .get(name);
@@ -208,8 +213,8 @@ export class Sink {
     }
   } // another player's clothes
   // once per tick, after the pose: what hangs loose (js/anim/springs.js). Without it the cloth and the hair just sit still
-  tick(G, dt, snap) {
-    this.extras.tick(G, dt, snap);
+  tick(G, dt, snap, wind = 0) {
+    this.extras.tick(G, dt, snap, wind);
   }
   showHead(on) {
     this.head = on;

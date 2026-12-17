@@ -11,6 +11,7 @@ import { registerFlag } from '../ui/flags.js';
 import { MODE, modeList, modeOf, onMode, startModes } from './modes.js';
 import { GIBBON, setGibbon, gibbonPrompt } from './gibbon-mode.js';
 
+export const PROMPTS = new Set(); // fn(m, b) → a prompt or null: what a thing of the place offers him on foot (js/move/dig-mode.js: get in)
 const TOUCH = registerFlag({ name: 'touch', type: 'switch', def: false }); // ?touch=1: the touch controls on any screen, to look at them
 const svg = (d, extra = '') =>
   `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
@@ -53,7 +54,7 @@ export class PlayHud {
     d.innerHTML = `
       <div id="ptop"><button id="pBack" title="Back to the design screen">${ICON.back}<span>Design</span></button><button id="pPause" title="Pause and options (Esc)" aria-label="Pause and options">${ICON.pause}</button><button id="pMode" title="Choose how you move (Tab)" aria-haspopup="true" aria-expanded="false"><i></i><span></span></button><div id="mcourse"><button id="mRun" hidden></button></div></div>
       <div id="pmodes" role="menu" hidden></div>
-      <div id="pstat"><div class="sp"><b id="pSpeed">0.0</b><span>m/s</span></div><div class="fl" id="pFlow"><b></b><span></span></div></div>
+      <div id="pstat"><div class="sp"><b id="pSpeed">0.0</b><span>m/s</span></div><div class="fl" id="pFlow"><b></b><span></span></div><div id="pCombo"><i></i><span></span></div></div>
       <div id="pclock" hidden><b></b><span></span></div>
       <div id="pgate" hidden><i></i><span></span></div>
       <div id="pline" aria-live="polite"></div>
@@ -66,6 +67,7 @@ export class PlayHud {
       [
         'pSpeed',
         'pFlow',
+        'pCombo',
         'pclock',
         'pgate',
         'pline',
@@ -111,12 +113,12 @@ export class PlayHud {
       const o = modeOf(MODE.value),
         root = document.documentElement;
       E.pMode.firstChild.innerHTML = svg(o.icon);
-      E.pMode.lastChild.textContent = o.label;
+      E.pMode.lastChild.textContent = o.now || o.label;
       E.pMode.classList.toggle('on', MODE.value !== 'run');
       for (const x of modeList()) root.classList.toggle('mode-' + x.id, x.id === MODE.value);
       E.mWeb.hidden = !o.swing;
       root.classList.toggle('swings', !!o.swing);
-      this.seen = '';
+      this.seen = null; // the prompt is drawn again, also when the new mode has none (a mode's own prompt was left up)
     };
     onMode((id) => {
       shown();
@@ -233,8 +235,11 @@ export class PlayHud {
       R = this.reach();
     if (b.state === 'swing')
       return (b.swing.sim.live.speed || 0) > 3.2
-        ? { key: 'E', text: 'Let go', button: 'mAct' }
+        ? { key: 'E', text: b.swing.s.own === 'trapeze' ? 'Let go, then 1 to 4' : 'Let go', button: 'mAct' }
         : { key: 'Space', text: 'Pump', button: 'mPump' };
+    if (b.state === 'zip') return b.zip.t > 0.4 ? { key: 'E', text: 'Let go', button: 'mAct' } : null; // js/move/zip.js
+    if (b.bounce || (b.state === 'air' && m.rules.circus?.bedAt(b.pos.x, b.pos.z)?.push))
+      return { key: 'Space', text: 'Jump at the bottom', button: 'mJump' }; // a trampoline (js/move/circus.js)
     if (m.pad.spider) {
       if (b.state === 'web')
         return this.inState > 0.6 && b.vel.y > 2 ? { key: 'F', text: 'Let go to fly', button: 'mWeb' } : null;
@@ -247,12 +252,33 @@ export class PlayHud {
           ? { key: 'Space', text: m.pad.spider ? 'Jump off' : 'Jump to a hold', button: 'mJump' }
           : null;
     if (b.state === 'climb') return this.inState < 5 ? { key: 'Space', text: 'Kick off', button: 'mJump' } : null;
+    if (b.state === 'chute')
+      return b.trick?.agl < 9 && !b.trick?.flared ? { key: 'Space', text: 'Flare', button: 'mJump' } : null;
+    if (
+      b.state === 'skydive' ||
+      (b.state === 'air' && !b.flew && b.vel.y < -1 && !m.rules.circus?.bedAt(b.pos.x, b.pos.z))
+    ) {
+      const agl = b.pos.y - m.terrainY(b.pos.x, b.pos.z);
+      if (agl >= 6) return { key: 'Space', text: 'Parachute', button: 'mJump' };
+    }
+    if (b.state === 'swim' && b.swim) {
+      // in the water (js/move/swim.js): up for air when it runs short, a dive the first moments on top
+      if (b.swim.under) return b.swim.air < 0.3 ? { key: 'Space', text: 'Up for air', button: 'mJump' } : null;
+      return this.inState < 6 ? { key: 'C', text: 'Dive', button: 'mCrouch' } : null;
+    }
     if (b.state === 'air') {
+      if (b.trick?.move === 'dive') return null;
       if (b.vel.y < -Math.sqrt(2 * 9.81 * R.roll) * 0.92) return { key: 'C', text: 'Roll', button: 'mCrouch' };
       return m.world.ropeInReach(b.pos, R.air) ? { key: 'E', text: 'Grab', button: 'mAct' } : null;
     }
     if (!FOOTED.has(b.state)) return null;
-    if (m.world.ropeInReach(b.pos, R.ground)) return { key: 'E', text: 'Grab the rope', button: 'mAct' };
+    for (const f of PROMPTS) {
+      const p = f(m, b);
+      if (p) return p;
+    }
+    const rope = m.world.ropeInReach(b.pos, R.ground);
+    if (rope) return { key: 'E', text: rope.s.own === 'trapeze' ? 'Take the bar' : 'Grab the rope', button: 'mAct' };
+    if (m.world.zipInReach?.(b.pos, R.ground)) return { key: 'E', text: 'Ride the zip line', button: 'mAct' };
     this.ledgeHint = !!m.world.findLedge(b.pos, new THREE.Vector3(Math.sin(b.yaw), 0, Math.cos(b.yaw)), 0.3, R.mantle);
     if (this.ledgeHint) return { key: 'Space', text: 'Climb up', button: 'mJump' };
     if (sp < 1.8 && m.world.nearTrunk(b.pos)) return { key: 'E', text: 'Climb the tree', button: 'mAct' };
@@ -285,6 +311,15 @@ export class PlayHud {
     E.pFlow.firstChild.textContent = f.chain > 1 ? `×${f.chain}` : '';
     E.pFlow.classList.toggle('on', f.score > 0);
     E.pFlow.title = `flow ${f.score}`;
+    // the combo: the names of this chain one after the other, and a mark for a clean landing (js/move/combo.js)
+    const C = m.combo;
+    if (C) {
+      C.tick(0.1, f.chain);
+      const line = C.line();
+      E.pCombo.lastChild.textContent = line;
+      E.pCombo.firstChild.textContent = C.clean >= 0 && C.clean < 0.9 ? '✓ clean' : '';
+      E.pCombo.classList.toggle('on', !!line || (C.clean >= 0 && C.clean < 0.9));
+    }
     // the course clock
     const R = m.run;
     E.pclock.hidden = !R || R.done;

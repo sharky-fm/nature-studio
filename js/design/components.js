@@ -8,11 +8,16 @@ import { disposeTree } from '../render/dispose.js';
 import { labelSprite } from '../ui/labels.js';
 import { scoreHex } from '../util.js';
 import { rebuildObstacles, rebuildCourse } from './parkour-edit.js';
+import { rebuildPlants } from './plants-edit.js';
 import { drawSelection } from './selection.js';
-import { CLASSIC } from '../ui/flags.js';
+import { CLASSIC, NEW } from '../ui/flags.js';
+import { TYPES } from '../scene-format.js';
+import { hostOf } from '../treehouse/ways.js';
 
 const isFloor = (c) => /^(platform|deck|cabin)$/.test(c.type),
-  isSpan = (c) => /^(bridge|net)$/.test(c.type);
+  isSpan = (c) => /^(bridge|net)$/.test(c.type),
+  isWay = (c) => !!TYPES[c.type]?.way,
+  waysOn = (c) => ctx.design.components.filter((x) => isWay(x) && hostOf(ctx.design, x)?.id === c.id); // the ladders, stairs ... at a floor
 export const evalComp = (c) => DC.evalComp(ctx.site, ctx.design, c); // js/design-core.js: the same referee the CLI uses
 
 export function itemBox(g) {
@@ -49,6 +54,8 @@ export function rebuildComp(c, alone = false) {
     if (k >= 0) ctx.pickables.splice(k, 1);
   }
   dropSwingRider(c.id);
+  const ways = isFloor(c) && !alone ? waysOn(c) : [];
+  for (const w of ways) ctx.evals.delete(w.id); // they stand where this floor is now: its rail asks them again
   const ev = evalComp(c);
   ctx.evals.set(c.id, ev);
   const g = drawComp(c, ev);
@@ -68,13 +75,18 @@ export function rebuildComp(c, alone = false) {
   ctx.compGroup.add(g);
   ctx.pickables.push(g);
   ctx.mover.markDirty();
+  if (!alone) {
+    for (const w of ways) rebuildComp(w, true);
+    const host = isWay(c) && hostOf(ctx.design, c);
+    if (host) rebuildComp(host, true); // its rail opens where the way arrives
+  }
   if (alone || CLASSIC.value || !(isFloor(c) || isSpan(c))) return; // a bridge ends at the edge of a floor, the rail is open there and a cabin has its door (js/design/build-clear.js): draw what it meets, and what it met before
   const on = new Set([...g.userData.trees, ...(old?.userData.trees || [])]),
     other = isFloor(c) ? isSpan : isFloor;
   for (const d of ctx.design.components)
     if (d !== c && other(d) && d.trees.some((t) => on.has(String(t)))) rebuildComp(d, true);
 }
-// Everything in the design again: components, obstacles, course, selection.
+// Everything in the design again: components, obstacles, course, plants, KonstruktJS structures (they follow when built), selection.
 export function rebuildAll() {
   disposeTree(ctx.compGroup, { materials: false });
   ctx.compGroup.clear();
@@ -84,6 +96,8 @@ export function rebuildAll() {
   for (const c of ctx.design.components) rebuildComp(c, true);
   rebuildObstacles();
   rebuildCourse();
+  rebuildPlants();
+  if (!CLASSIC.value) NEW.rebuildStructures?.(); // KonstruktJS structures: the new app only (not loaded in node tests)
   drawSelection();
   ctx.mover.markDirty();
 }

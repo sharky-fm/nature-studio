@@ -4,16 +4,20 @@
 //   railOf(surf, surfs, groundAt), cabinPlan(w, l)   where a deck has its rail and the gap in it, where a cabin has its walls and its door.
 //                                          js/design/draw.js draws from the same two, so that what is seen is what is met
 import { FLOOR_TOP, attachPos, heightOn, spanY } from './design-world.js';
+import { stairRail } from '../treehouse/ways.js';
+import { cabinSize, porchDoor } from '../treehouse/roost.js';
 import { chain, fence, lid, rectEdge } from './solids.js';
 
 // ---------------------------------------------------------------- rails and cabins, in the deck's own frame (x across, z along)
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const RAIL_H = 1,
   POST = 0.035,
-  GAP = 1;
+  GAP = 1,
+  GATE_MIN = 0.16; // m: the rail opens at least this far either side of a span's line (+ 0.15): a wire walk is stepped onto as a log is
 // Where a w x l deck has its rail: runs [x0, z0, x1, z1] and posts [x, z]. open(x, z) → true where one walks on over the edge there
 // (a bridge, a net or another deck begins); way: the side with the gap to step off at, 'x+' | 'x-' | 'z+' | 'z-'.
-export function railRuns(w, l, way, open = () => false) {
+// skip: the sides with no rail at all (a rail style 'none', js/move/design-world.js railStyles)
+export function railRuns(w, l, way, open = () => false, skip = null) {
   const W = w / 2,
     L = l / 2,
     runs = [],
@@ -27,6 +31,7 @@ export function railRuns(w, l, way, open = () => false) {
     ['z+', W, L, -W, L, 0, 1],
     ['x-', -W, L, -W, -L, -1, 0],
   ]) {
+    if (skip?.has(name)) continue;
     const D = Math.hypot(bx - ax, bz - az),
       n = Math.max(4, Math.round(D / 0.1)),
       free = (k) => {
@@ -58,8 +63,11 @@ const turned = (cx, cz, yaw) => {
     c = Math.cos(yaw);
   return (x, z) => [cx + x * c + z * s, cz - x * s + z * c];
 }; // a point of the deck's frame in the world
-// the rail of a platform or deck of a design, given every surface of it: the gap is on the side where the ground is nearest
-export function railOf(surf, surfs, groundAt) {
+// the rail of a platform or deck of a design, given every surface of it: the gap is on the side where the ground is nearest.
+// gates: where a ladder, stair, slide or pole arrives (js/treehouse/ways.js way.gate); a floor with one of its own has no other gap
+const SIDE_NAMES = ['z-', 'x+', 'z+', 'x-'];
+export function railOf(surf, surfs, groundAt, gates = []) {
+  const mine = gates.filter((g) => g.host === surf.compId);
   const yaw = surf.yaw,
     at = turned(surf.center.x, surf.center.z, yaw),
     sides = surf.deck ? ['x+', 'x-'] : ['z+', 'x+', 'z-', 'x-'],
@@ -78,22 +86,31 @@ export function railOf(surf, surfs, groundAt) {
       way = k;
     }
   }
-  const [ox, oz] = out[way],
+  if (mine.length) way = null; // the way down is the ladder, the stair, the slide or the pole
+  const [ox, oz] = out[way || sides[0]],
     l = Math.hypot(ox, oz),
     mid = at(ox - (ox / l) * 0.8, oz - (oz / l) * 0.8),
     far = at(ox, oz),
     gap = { x: mid[0], z: mid[1], dx: (far[0] - mid[0]) / 0.8, dz: (far[1] - mid[1]) / 0.8 }; // the middle of the gap, and the way out
   return {
     gap,
-    ...railRuns(surf.w, surf.l, way, (x, z) => {
-      const [X, Z] = at(x, z);
-      return surfs.some((s) => {
-        if (s === surf || s.compId === surf.compId) return false;
-        const h = heightOn(s, X, Z);
-        const up = h - surf.y;
-        return h !== null && (s.kind === 'span' ? up > -1.5 && up < 1.02 : Math.abs(up) < 0.6);
-      });
-    }),
+    ...railRuns(
+      surf.w,
+      surf.l,
+      way,
+      (x, z) => {
+        const [X, Z] = at(x, z);
+        if (mine.some((g) => Math.hypot(X - g.x, Z - g.z) < g.half)) return true;
+        return surfs.some((s) => {
+          if (s === surf || s.compId === surf.compId) return false;
+          const h = heightOn(s.kind === 'span' && s.half < GATE_MIN ? { ...s, half: GATE_MIN } : s, X, Z);
+          const up = h - surf.y;
+          if (s.kind === 'ramp' || s.kind === 'helix') return false; // stairs and slides open it by their gate
+          return h !== null && (s.kind === 'span' ? up > -1.5 && up < 1.02 : Math.abs(up) < 0.6);
+        });
+      },
+      surf.rails ? new Set(SIDE_NAMES.filter((n, i) => surf.rails[i] === 'none')) : null,
+    ),
   }; // a bridge that comes lower or higher has a ladder there (js/design/build-clear.js landings)
 }
 // The room on a cabin's floor (w x l): its walls [x0, z0, x1, z1, from, to] and the door in one of them.
@@ -105,9 +122,8 @@ export const SIDES = [
   [1, 0, 0, -1],
   [-1, 0, 0, 1],
 ]; // [out x, z, along x, z]
-export function cabinPlan(w, l, door = null) {
-  const W = Math.min(2.4, w - 0.4),
-    L = Math.min(3, l - 0.4),
+export function cabinPlan(w, l, door = null, style) {
+  const { W, L } = cabinSize(w, l, style),
     H = 2.2,
     D = door || { side: 1, u: 0, w: Math.min(0.95, W - 0.7), h: 2.02 },
     walls = [];
@@ -149,8 +165,27 @@ const doorOf = (at, P, y) => {
 
 // ---------------------------------------------------------------- what is in the way
 // around: { surfs (every walkable of the design), groundAt }
-export function blockers(c, ev, { surfs, groundAt }) {
+export function blockers(c, ev, { surfs, groundAt, gates = [] }) {
   if (!ev || ev.error || ev.o.nofit) return [];
+  if (ev.way) {
+    if (!ev.way.surfs.some((s) => s.stair)) return [];
+    // Follow the slope so the player can still pass beneath the upper flight.
+    return [-1, 1].map((sign) => {
+      const { a, b, start, end, radius } = stairRail(ev.way, sign);
+      return fence(
+        c.id + '.rail' + sign,
+        'rail',
+        a.x,
+        a.z,
+        b.x,
+        b.z,
+        radius,
+        (u) => a.y + (b.y - a.y) * u - 0.15,
+        (u) => start + (end - start) * u,
+        { thin: true },
+      );
+    });
+  }
   const out = [],
     own = surfs.filter((s) => s.compId === c.id),
     id = (k) => `${c.id}.${k}`;
@@ -175,7 +210,7 @@ export function blockers(c, ev, { surfs, groundAt }) {
       ),
     ); // own: the floor whose boards it is
     if (c.type === 'cabin') {
-      const P = cabinPlan(s.w, s.l, ev.room),
+      const P = cabinPlan(s.w, s.l, c.params.timber ? porchDoor(s.w, s.l) : ev.room, c.params.timber),
         y = s.y - FLOOR_TOP,
         R = P.roof;
       P.walls.forEach((q, i) =>
@@ -251,8 +286,9 @@ export function blockers(c, ev, { surfs, groundAt }) {
           },
         ),
       );
-    } else {
-      const P = railOf(s, surfs, groundAt);
+    }
+    if (c.type !== 'cabin' || c.params.timber) {
+      const P = railOf(s, surfs, groundAt, gates);
       P.runs.forEach((q, i) =>
         out.push(
           fence(id('rail' + i), 'rail', ...at(q[0], q[1]), ...at(q[2], q[3]), 0.03, s.y, s.y + P.h, {

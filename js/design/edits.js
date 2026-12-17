@@ -12,6 +12,7 @@ import { drawSelection, selectTree } from './selection.js';
 import { CLASSIC } from '../ui/flags.js';
 import { peekPanel } from '../ui/topbar.js';
 import { focusComp } from '../render/views.js';
+import { STARTERS, starter } from '../treehouse/starters.js';
 
 let lastSaved = ''; // JSON of the design at the last commit (what undo goes back to)
 const undoStack = [],
@@ -84,8 +85,23 @@ function showPlaced(c) {
   return d > 30 && d <= 60 ? ['Look at it', () => focusComp(c.id)] : null;
 }
 // Places a component of `type` on the trees `ids`, scores it and selects it. Returns the component, or null.
-export function place(type, ids, { params = null, source = 'user', quiet = false } = {}) {
+// A way up or down (ladder, stair, slide, pole) snaps to a floor: `on` (or the selected one, or the first on the tree), at the edge
+// nearest `point` (a tap) or at the best free edge (js/design-core.js wayPlace).
+export function place(type, ids, { params = null, source = 'user', quiet = false, on = null, point = null } = {}) {
   const T = TYPES[type];
+  let snap = null;
+  if (T.way) {
+    const sel = ctx.design.components.find((x) => x.id === (on || ctx.sel.comp));
+    snap = DC.wayPlace(ctx.site, ctx.design, type, sel && sel.trees.includes(ids[0]) ? sel.trees : ids, {
+      on: sel?.id || on,
+      point,
+    });
+    if (!snap) {
+      toast(`${T.title}: place a platform, a floor or a cabin on this tree first; it snaps to its edge`);
+      return null;
+    }
+    ids = [ctx.design.components.find((x) => x.id === snap.on).trees[0]];
+  }
   const tf = DC.treesFor(ctx.site, type, ids);
   if (tf.error) {
     toast(esc(tf.error));
@@ -96,9 +112,10 @@ export function place(type, ids, { params = null, source = 'user', quiet = false
     id: newId(),
     type,
     trees: ids,
-    params: params ? normalizeParams(type, params) : autoParams(type, ids),
+    params: params ? normalizeParams(type, params) : snap ? snap.params : autoParams(type, ids),
     label: '',
     source,
+    ...(snap && { on: snap.on }),
   };
   if (type === 'hammock' && ids.length === 1) c.params.mode = 'limb';
   ctx.design.components.push(c);
@@ -158,8 +175,48 @@ export function designForMe() {
   );
   return c;
 }
+// A whole starting design (js/treehouse/starters.js) on a tree; its pieces are then like any others
+export function placeStarter(kind, id) {
+  const r = starter(ctx.site, ctx.design, kind, id, { newId: (d) => nextId(d) });
+  if (r.error) {
+    toast(esc(r.error));
+    return null;
+  }
+  ctx.design.components.push(...r.components);
+  rebuildAll();
+  commit();
+  const first = r.components[0];
+  ctx.sel.comp = first.id;
+  ctx.sel.trees = first.trees.slice();
+  ctx.tab = 'item';
+  drawSelection();
+  renderPanel();
+  const fit = r.components.filter((c) => !ctx.evals.get(c.id)?.o.nofit).length;
+  toast(
+    `${esc(STARTERS[kind].short)} placed: ${r.components.length} pieces${fit < r.components.length ? `, ${r.components.length - fit} do not fit yet` : ''}. Change any of them`,
+    4200,
+    showPlaced(first),
+  );
+  return r.components;
+}
+const nextId = (d) => {
+  let k = d.components.length + 1;
+  while (d.components.some((c) => c.id === 'c' + k)) k++;
+  return 'c' + k;
+};
+
 // puts an existing component on other trees
 export function moveTo(c, ids) {
+  if (TYPES[c.type]?.way) {
+    const snap = DC.wayPlace(ctx.site, ctx.design, c.type, ids);
+    if (!snap) {
+      toast('There is no platform, floor or cabin on that tree to snap to');
+      return;
+    }
+    c.on = snap.on;
+    c.params = normalizeParams(c.type, { ...snap.params, style: c.params.style, color: c.params.color });
+    ids = [ctx.design.components.find((x) => x.id === snap.on).trees[0]];
+  }
   c.trees = ids;
   if (c.type === 'hammock') c.params.mode = ids.length === 2 ? 'two' : 'limb';
   if (['swing', 'portaledge'].includes(c.type) || (c.type === 'hammock' && c.params.mode === 'limb'))

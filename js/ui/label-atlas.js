@@ -452,7 +452,7 @@ function layOut() {
   const now = performance.now(),
     dt = Math.min(0.1, Math.max(0, (now - lastT) / 1000));
   lastT = now;
-  if (ctx.mode === 'move' || !ctx.site?.trees) {
+  if (ctx.mode === 'move' || ctx.treeWorkshop || !ctx.site?.trees) {
     g.instanceCount = 0;
     return;
   }

@@ -64,6 +64,16 @@ export function copyShaderHooks(from, to) {
   return to;
 }
 
+// Apply edits in order, including edits to GLSL inserted by an earlier hook.
+// Use literal replacement text (GLSL can contain dollar signs).
+export function patchShader(source, ...edits) {
+  for (const [mark, code] of edits) {
+    if (!source.includes(mark)) throw new Error(`shader patch: missing "${mark}"`);
+    source = source.replace(mark, () => code);
+  }
+  return source;
+}
+
 // Put `code` right after `#include <chunk>` ('common', 'begin_vertex', 'map_fragment', ...). The include stays in
 // place, so several hooks can use the same one; the link that ran last ends up nearest to the include.
 // A chunk the shader does not have is a mistake worth hearing about: it throws.

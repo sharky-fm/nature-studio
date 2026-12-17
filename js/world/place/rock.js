@@ -7,7 +7,7 @@
 // grown over with lichen, by place, on the two pictures of assets/rock/.
 import * as THREE from 'three';
 import { SkinGrid } from '../../move/skin.js';
-import { addShaderHook, injectAfter } from '../../render/hooks.js';
+import { patchShader, addShaderHook, injectAfter } from '../../render/hooks.js';
 import { defineMaterial, newMat } from '../../render/materials.js';
 import { FLOOR, uniforms } from '../../render/look-materials.js';
 import { setShadows } from '../../render/shadows.js';
@@ -246,8 +246,7 @@ export const placeGround = (m) =>
         ['vec3( 1.20, 1.24, 1.34 )', 'vec3( 1.02, 1.00, 0.90 )'],
         ['smoothstep( 0.09, 0.26, gBrim.g', 'smoothstep( 0.21, 0.40, gBrim.g'],
       ]) {
-        if (!sh.fragmentShader.includes(a)) console.warn('place: the ground has changed: ' + a);
-        sh.fragmentShader = sh.fragmentShader.replace(a, b);
+        sh.fragmentShader = patchShader(sh.fragmentShader, [a, b]);
       }
     },
     { order: 5 },
@@ -309,18 +308,19 @@ export function rockMaterial() {
       sh,
       'fragment',
       'lights_physical_fragment',
-      'material.specularColor *= mix( 0.5, 1.0, rWet ); material.specularF90 = mix( 0.12, 1.0, rWet );',
+      'material.specularColor *= mix( 0.5, 1.0, rWet ); material.specularColorBlended = material.specularColor; material.specularF90 = mix( 0.12, 1.0, rWet );',
     );
     // the rock knows its own sun; where the shadow map reaches, that one draws the edge
     const look = 'nsLook( cameraPosition - vViewPosition * mat3( viewMatrix ) );',
       chunk = THREE.ShaderChunk.lights_fragment_begin;
-    if (!chunk.includes(look)) throw new Error('rock: the lights have changed (js/render/air.js)');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', () =>
-      chunk.replace(
+
+    sh.fragmentShader = patchShader(sh.fragmentShader, [
+      '#include <lights_fragment_begin>',
+      patchShader(chunk, [
         look,
         `${look}\n nsShadeHere = mix( smoothstep( 0.0, 0.5, vRock.y ), vRock.y, smoothstep( 40.0, 90.0, far ) ); nsOpen = 1.0;`,
-      ),
-    );
+      ]),
+    ]);
     injectAfter(
       sh,
       'fragment',

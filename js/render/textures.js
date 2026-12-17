@@ -2,7 +2,7 @@
 // sky picture that lights the scene. Everything here loads once and stays (texture.userData.shared = true).
 import * as THREE from 'three';
 import { readCutout, readPixels } from './pixel-work.js';
-import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
 const url = (path) => new URL('../../' + path, import.meta.url).href;
 
@@ -100,7 +100,7 @@ export async function cutoutTexture(path, { cut = 0.5, aniso = 4, cells = 1 } = 
 // The sky picture → a prefiltered light probe (PMREM) for scene.environment. `limit` cuts the sun out of it: the sun is
 // a light of its own. Returns { env, sunTurn }: sunTurn = the angle of its brightest spot, atan2(x, z) as three.js looks it up.
 export async function environment(renderer, path, { limit = 5, tint = [1, 1, 1] } = {}) {
-  const t = await new RGBELoader().setDataType(THREE.FloatType).loadAsync(url(path)),
+  const t = await new HDRLoader().setDataType(THREE.FloatType).loadAsync(url(path)),
     d = t.image.data,
     w = t.image.width;
   let best = 0,

@@ -8,6 +8,9 @@ import * as THREE from 'three';
 import * as TH from './th-model.js';
 import { runSwing, swingVerdict } from './swing.js';
 import { TYPES, normalizeParams } from './scene-format.js';
+import { hostOf, isFloor, nearestEdge, wayOf } from './treehouse/ways.js';
+import { walkables } from './move/design-world.js';
+import { cableOf, cableVerdict, tarzanGeo, tarzanOption, zipEnds, zipOption } from './treehouse/zipline.js';
 
 export const V = (x, y, z) => new THREE.Vector3(x, z, -y); // data (x east, y north, z up) → three (X east, Y up, Z south)
 export const hashStr = (s) => {
@@ -207,6 +210,7 @@ export function nearestNeighbour(site, id, min = 0, max = 20) {
 export function evalComp(site, design, c) {
   const recs = c.trees.map((id) => site.trees.get(id));
   if (recs.some((r) => !r)) return { error: 'a tree of this item is not on this site' };
+  if (TYPES[c.type]?.way) return evalWay(site, design, c, recs);
   const A = modelOf(recs[0], design),
     B = recs[1] ? modelOf(recs[1], design) : null;
   TH.linkPartner(A, B);
@@ -243,12 +247,215 @@ export function evalComp(site, design, c) {
     case 'cabin':
       o = TH.genCabin(A, B, { y: p.y, w: p.w, l: p.l, rot: rad(p.rotDeg), twoTree: !!B, force: true });
       break;
+    case 'zipline': {
+      const [P1, P2] = zipEnds(A, B, p);
+      o = zipOption(A, B, p, P1, P2);
+      break;
+    }
+    case 'tarzan': {
+      const geo = tarzanGeo(A, B, p, site.groundAtWorld);
+      o = tarzanOption(A, B, p, geo);
+      o.geo = geo;
+      break;
+    }
   }
   if (!o.nofit) TH.scoreOption(o, A);
   const ev = { o, A, B, recs };
   if (c.type === 'swing' && !o.nofit) ev.swing = evalSwing(site, c, A, o);
+  if (c.type === 'zipline') {
+    const [P1, P2] = zipEnds(A, B, p);
+    ev.zip = cableOf(P1, P2, p.sagPct); // what js/move/zip.js rides
+  }
+  if (c.type === 'tarzan') {
+    const geo = o.geo,
+      res = runSwing(geo, { rope: p.rope, startDeg: 40, releaseDeg: 30, massKg: p.massKg });
+    ev.swing = { geo, res, verdict: cableVerdict(res, p.massKg), tarzan: true };
+  }
   return ev;
 }
+// ------------------------------------------------------------------ ways up and down (js/treehouse/ways.js has their geometry)
+// What each costs the tree and the builder, roughly: they stand on the ground (no bolt in the tree), so the score is about
+// the root zone they stand in and the shade they make. cost in USD, setup in minutes, staging = trampled ground in m².
+const WAY_BUILD = {
+  ladder: (w) => ({
+    stagingM2: 2,
+    buildDays: 0.5,
+    weightKg: 10 + 6 * w.rise,
+    cost: [60 + 25 * w.rise, 160 + 50 * w.rise],
+    setupMin: 150,
+    opaqueM2: 0.2,
+  }),
+  rope: (w) => ({
+    stagingM2: 0.5,
+    buildDays: 0.2,
+    weightKg: 2 + 2 * w.rise,
+    cost: [40 + 15 * w.rise, 120 + 30 * w.rise],
+    setupMin: 40,
+    opaqueM2: 0.05,
+    temporary: true,
+  }),
+  pole: (w) => ({
+    stagingM2: 1.5,
+    buildDays: 0.5,
+    weightKg: 8 + 4 * w.rise,
+    cost: [150 + 30 * w.rise, 400 + 60 * w.rise],
+    setupMin: 240,
+    opaqueM2: 0.1,
+  }),
+  straight: (w) => ({
+    stagingM2: 3 + 1.5 * w.look.run,
+    buildDays: 2,
+    weightKg: 40 * w.look.run,
+    cost: [300 + 140 * w.look.run, 900 + 300 * w.look.run],
+    setupMin: 16 * 60,
+    opaqueM2: 0.9 * w.look.run,
+  }),
+  spiral: (w) => ({
+    stagingM2: 7,
+    buildDays: 3,
+    weightKg: 70 * w.rise,
+    cost: [1200 + 400 * w.rise, 3200 + 900 * w.rise],
+    setupMin: 24 * 60,
+    opaqueM2: 3.1,
+  }),
+  slide: (w) => ({
+    stagingM2: 2 + 1.2 * w.look.L,
+    buildDays: 1,
+    weightKg: 50 + 14 * w.look.L,
+    cost: [500 + 120 * w.look.L, 1500 + 260 * w.look.L],
+    setupMin: 6 * 60,
+    opaqueM2: 0.6 * w.look.L,
+  }),
+};
+const WHAT = {
+  ladder: (w) => (w.style === 'net' ? 'Cargo net' : w.style === 'rope' ? 'Rope ladder' : 'Wooden ladder'),
+  stair: (w) => (w.style === 'straight' ? 'Straight stair' : 'Spiral stair'),
+  slide: () => 'Slide',
+  pole: () => 'Fire pole',
+};
+function evalWay(site, design, c, recs) {
+  const A = modelOf(recs[0], design),
+    host = hostOf(design, c),
+    name = WHAT[c.type]({ style: c.params.style }),
+    no = (why, more = {}) => ({ o: { kind: c.type, name, nofit: true, why }, A, B: null, recs, ...more });
+  if (!host) return no('it needs a platform, floor or cabin on this tree to stand at: place one first');
+  const keep = [...new Set([...host.trees, ...c.trees])].map((id) => site.trees.get(id)).filter(Boolean),
+    models = keep.map((r) => modelOf(r, design)),
+    was = models.map((m) => m.spec.partner),
+    hev = evalComp(site, design, host);
+  models.forEach((m, i) => (m.spec.partner = was[i])); // the host's own evaluation leaves its trees as they were
+  if (hev.error || hev.o.nofit) return no(`its floor (${host.id}) does not fit yet`, { host: host.id });
+  const floor = walkables(host, hev)[0],
+    net = c.type === 'ladder' && c.params.style === 'net',
+    way = wayOf({ ...c, on: host.id }, floor, net ? floorsBelow(site, design, host, floor.y) : site.groundAtWorld);
+  way.gate.host = host.id;
+  if (way.why) return no(way.why, { host: host.id });
+  const kind =
+      c.type === 'ladder'
+        ? c.params.style !== 'wood'
+          ? 'rope'
+          : 'ladder'
+        : c.type === 'stair'
+          ? c.params.style
+          : c.type,
+    b = WAY_BUILD[kind](way),
+    o = {
+      kind: c.type,
+      name,
+      sub: `${name} from ${TH.fmt(way.rise)} m up to ${way.onto ? 'the floor ' + way.onto : 'the ground'}, at the ${c.params.edge} edge of ${host.id}.`,
+      attach: [],
+      limbLoads: [],
+      lateral: [],
+      tabs: 0,
+      swayOk: true,
+      girdle: false,
+      temporary: false,
+      gapCm: 99,
+      occupancy: 1,
+      difficulty: 1,
+      y: way.rise,
+      warn: [],
+      ...b,
+    };
+  TH.scoreOption(o, A);
+  const root = A.root.position,
+    inRoots = way.feet.filter((q) => Math.hypot(q.x - root.x, q.z - root.z) < o.crz).length;
+  if (inRoots)
+    o.warn.push(
+      `it stands in the tree's critical root zone (${TH.fmt(o.crz, 1)} m): dig its footing by hand, no concrete, and keep it small`,
+    );
+  if (!b.temporary)
+    o.warn.push('the tree sways and the ground does not: fix the top with a joint that can slide, not with bolts');
+  if (c.type === 'slide' && way.rise > 4)
+    o.warn.push(`a slide from ${TH.fmt(way.rise)} m is long and fast: a tube or a run-out would be safer`);
+  return { o, A, B: null, recs, way, host: host.id };
+}
+// The ground under a cargo net: the highest floor below its own (by 0.6 m or more), else the terrain. → ground(x, z), and
+// ground.onto(x, z): the id of that floor, or null
+function floorsBelow(site, design, host, Y) {
+  const below = [];
+  for (const x of design.components) {
+    if (x === host || !isFloor(x)) continue;
+    const ev = evalComp(site, design, x);
+    for (const f of walkables(x, ev)) if (f.kind === 'floor' && f.y < Y - 0.6) below.push([x.id, f]);
+  }
+  const P = new THREE.Vector3(),
+    on = (x, z) => {
+      let best = null;
+      for (const [id, f] of below) {
+        P.set(x, f.y, z).applyMatrix4(f.inv);
+        if (Math.abs(P.x) <= f.w / 2 - 0.3 && Math.abs(P.z) <= f.l / 2 - 0.3 && (!best || f.y > best[1].y))
+          best = [id, f];
+      }
+      return best;
+    },
+    ground = (x, z) => Math.max(site.groundAtWorld(x, z), on(x, z)?.[1].y ?? -Infinity);
+  ground.onto = (x, z) => on(x, z)?.[0] ?? null;
+  return ground;
+}
+// where a new way goes: its floor (the one asked for, else the first on the tree) and the edge nearest a point, or the edge
+// with the shortest way down that no other way and no bridge uses yet → { on, params } or null
+export function wayPlace(site, design, type, ids, { on = null, point = null } = {}) {
+  const host =
+    (on && design.components.find((x) => x.id === on && isFloor(x))) ||
+    design.components.find((x) => isFloor(x) && x.trees.includes(ids[0]));
+  if (!host) return null;
+  const hev = evalComp(site, design, host);
+  if (hev.error || hev.o.nofit) return { on: host.id, params: normalizeParams(type, {}) };
+  const f = walkables(host, hev)[0];
+  if (point) return { on: host.id, params: normalizeParams(type, nearestEdge(f, point.x, point.z)) };
+  const taken = new Set(
+    design.components.filter((x) => TYPES[x.type]?.way && hostOf(design, x)?.id === host.id).map((x) => x.params.edge),
+  );
+  let best = null;
+  for (const edge of ['front', 'right', 'back', 'left']) {
+    const w = wayOf({ type, params: normalizeParams(type, { edge }), id: '?' }, f, site.groundAtWorld),
+      far = w.P.clone().addScaledVector(w.n, 2.5),
+      busy =
+        taken.has(edge) ||
+        design.components.some(
+          (x) =>
+            /^(bridge|net|deck)$/.test(x.type) &&
+            x !== host &&
+            x.trees.some((t) => host.trees.includes(t)) &&
+            towards(site, x, host, w),
+        ),
+      v = (busy ? -100 : 0) + (w.why ? -50 : 0) + site.groundAtWorld(far.x, far.z) * 0.2 - w.rise;
+    if (!best || v > best.v) best = { v, edge };
+  }
+  return { on: host.id, params: normalizeParams(type, { edge: best.edge }) };
+}
+// does a bridge, net or floor from the host's tree go out over this edge?
+function towards(site, x, host, w) {
+  const other = x.trees.find((t) => !host.trees.includes(t)),
+    r = other && site.trees.get(other);
+  if (!r) return false;
+  const dx = r.pos.x - w.P.x,
+    dz = r.pos.z - w.P.z,
+    d = Math.hypot(dx, dz) || 1;
+  return (dx * w.n.x + dz * w.n.z) / d > 0.6;
+}
+
 export function swingGeo(site, A, L, i, dir) {
   const anchor = TH.limbRestWorld(L, i),
     ya = anchor.y - L.rad[i];
@@ -299,6 +506,7 @@ export function autoParams(site, design, type, ids) {
     B = recs[1] ? modelOf(recs[1], design) : null;
   TH.linkPartner(A, B);
   let p = {};
+  if (TYPES[type]?.way) return (wayPlace(site, design, type, ids) || { params: normalizeParams(type, {}) }).params;
   if (type === 'platform') {
     let o = TH.genTabDeck(A, B);
     if (o.nofit) {
@@ -308,16 +516,22 @@ export function autoParams(site, design, type, ids) {
     } else p = { mount: 'tabs', y: o.y, w: o.w, l: o.l, rotDeg: 0 };
   } else if (type === 'deck') {
     const o = TH.genTwoTree(A, B, { force: true });
-    p = { y: o.y, w: o.w };
+    p = { y: floorHeight(site, design, ids) ?? o.y, w: o.w };
   } else if (type === 'net') {
     const o = TH.genNet(A, B);
     p = { y: o.y };
   } else if (type === 'bridge') {
     const o = TH.genBridge(A, B, { force: true });
-    p = { y: o.y };
+    p = { y: floorHeight(site, design, ids) ?? o.y }; // a bridge between two floors meets them level
   } else if (type === 'cabin') {
     const o = TH.genCabin(A, B, { force: true, twoTree: !!B });
     p = { y: o.y, w: o.w, l: o.l };
+  } else if (type === 'zipline') {
+    const f = floorHeight(site, design, ids.slice(0, 1));
+    p = { y: f != null ? f + 2.3 : 8 }; // the cable at the hands of one who stands on the first tree's floor
+  } else if (type === 'tarzan') {
+    const f = floorHeight(site, design, ids.slice(0, 1));
+    if (f != null) p = { y: f + 9, rope: 8.6 };
   } else if (type === 'portaledge') {
     const o = TH.genPortaledge(A, B);
     p = o.nofit ? { limb: 0 } : { limb: o.limb, f: +o.f.toFixed(2) };
@@ -359,6 +573,15 @@ export function autoParams(site, design, type, ids) {
     }
   }
   return normalizeParams(type, p);
+}
+
+// the height of a platform or cabin already on one of these trees (the first tree first): what a bridge or a floor snaps to
+function floorHeight(site, design, ids) {
+  for (const id of ids) {
+    const f = design?.components.find((x) => (x.type === 'platform' || x.type === 'cabin') && x.trees[0] === id);
+    if (f) return +(f.params.y + site.trees.get(id).pos.y - site.trees.get(ids[0]).pos.y).toFixed(2); // over the first tree's foot
+  }
+  return null;
 }
 
 // the trees a new item goes on (a one-tree hammock looks for a partner 3.4–5.6 m away), or an error

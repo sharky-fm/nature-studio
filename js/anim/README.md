@@ -52,6 +52,11 @@ hang behind a slope. Over 49 degrees the rules take over: `b.scramble` (hands an
 **A climber, not a frog.** The rules (`js/move/climb-holds.js`) give the rhythm: two feet while he hangs on long arms and hardly rises, then two hands while the legs push (`surge`). `climb-pose.js` draws it: the hips hang as
 deep as the higher arm is long, shoulders back, the hip on the side that reaches comes to the rock and that knee turns in, hands hook an edge and lie flat only on ledges and in a chimney. A place that leaps is never shown: the end of
 a limb goes on as it went and comes over like a spring (`target`), knees and elbows turn at a limited rate (`bend`). The last part of `anim-climb.test.mjs` measures all of it in degrees.
+**Knees the way a hip turns them** (2026-12-17, "the legs are backwards"): `bend` turns a knee in the frame of its hip, measured round the line from hip to ankle
+from where it goes when the hip only bends: out to his side up to about 105 degrees, in up to 57, never round his back. Out of the rock it turns the way the hip
+allows from the rock nearest to it (a chimney's side wall: in); when it cannot, the hips come out from the rock (`stuck`). The toes point the way the knee does,
+turned to the rock as far as an ankle turns, the heel down on a hold ahead. `node tools/anim/knees.mjs [script]` prints where every knee points per state;
+`tests/anim-knees.test.mjs` fails when a knee goes past what a hip does, or the toes are more than 70 degrees from the knee, on any climbing script.
 
 **Ghosts.** `AthleteAnimator.updateGhost` makes a body from a recorded frame: the rope from the recorded hands, the nearest trunk for a climb, and `g.span` (recorder.js) for the whole of a vault, climb-up or flight.
 
@@ -62,6 +67,25 @@ elbows and knees go round the line from shoulder to wrist as the blend has it, n
 `python tools/anim/make_break.py E:/ns-assets/break/clips` (cut, clean, plant hands and feet; `break_hand.py` = windmill and backspin by hand, arms and legs of the windmill found by least squares from what they have to do), then `python tools/anim/bake_break.py E:/ns-assets/break/clips assets --table`.
 Look: `python tools/anim/break_look.py <clips> out.png flare` (a clip), `node tools/anim/film_break.mjs "0.5:six 3:windmill" --from 2.9 --to 4.4` (as the game plays it). Numbers: `node tests/break-flow.test.mjs --table`, `--pair "six>flare"`, `--why 20`.
 Nothing made from Mixamo or from videos goes into git: `assets/private/` is ignored, `SOURCES.json` beside each set says where every move came from.
+
+**Breakdance on the way downhill** (`slide.js`, loaded when somebody slides the first time; the rules are `js/move/tricks.js`, state `bdslide`). The Dancer of `break.js`
+does the work, on a piece of slope that travels with him: level in its own axes, its middle under his hips, turned the way he slides. The movements: the way down,
+the slide and the way up from the athlete's clips (`slide_start`, `slide`, `slide_exit`, each also mirrored), windmill, backspin, a headspin (the headstand of
+`headspin`, turned on the head) and the two freezes from the book. Going over: of all moments of the movement asked for, the one whose body is nearest to what is on
+now, where it is and where it is going (eleven points, `compare`); a better moment within half a second is waited for. From a headspin or a handstand the way up
+leads through the low freeze. `tests/slide.test.mjs` plays every change of move on hills and fails on a jump of a joint or skin in the ground;
+`tools/anim/film_slide.mjs` films it.
+
+**Mesh2Motion's moves** (`assets/anim/m2m-clips.glb`, CC0, 451 kB; `loadMoreClips` in `athlete.js` fetches them after he stands there, `?m2m=0` leaves them out,
+`clips.has(name)` says whether they are there; until then everything does what it did before). The tightrope walk is the gait set `wire` (`gait.js` `LATER`)
+on a wire (`line`, half under 0.2 m); the crawl, the breaststroke and treading water in `swim.js` are those clips, the body turned back to standing by
+its mean lie and laid down by the game, faded by a spring; a long fall blends in `freefall` (`air` in `performer.js`, `fallW`), a flip takes the tuck of
+`backflip` at 1.12 s (`applyAirTrick` in `tricks.js`); a rope starts from `rope_hang`, a bare edge from `ledge_hang`. Also in the pack, not used yet:
+`rope_swing`, `pipe_climb`, `ladder_climb`, `ladder_idle`, `climb_wall`, `wall_run`, `tumble`, `fly_super`. To make it again:
+`node tools/anim/unmeshopt.mjs <their human dir> <plain dir>`, then `python -I tools/anim/make_m2m.py E:/ns-assets <rig.json> <plain dir> <work> assets/anim`.
+Numbers: `node tests/anim-m2m.test.mjs` (`NS_NO_M2M=1`: the same runs without them), pictures before and after: `tests/m2m-page.mjs --shots <dir>`.
+
+**The skydive and the wind tunnel** (`skydivePose` in `tricks.js`) is a source of the Performer like any other: going in and out of it is blended by `blend.js`.
 
 # The gibbon
 

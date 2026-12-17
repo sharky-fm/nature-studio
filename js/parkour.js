@@ -114,6 +114,8 @@ export function colliderOf(o, groundAt) {
           }
         : () => null;
     c.topMax = Math.max(ya, yb) + r;
+  } else if (o.kind === 'block') {
+    blockCollider(c, p, X, Z, groundAt);
   } else {
     const h = p.h,
       R = o.kind === 'boulder' ? 0.75 * h + 0.15 : p.diam / 2;
@@ -161,6 +163,74 @@ export function colliderOf(o, groundAt) {
   c.surf = { kind: 'obs', c };
   c.far = c.R + (c.L || 0) / 2;
   return c;
+}
+
+// A block: a wall of stone or concrete with a flat top (2026-12-17, the parkour moves: tic-tac, wall run, cat leap, wall flip,
+// precision onto its top, vaults over a low one). Long along its heading, `thick` across, h high over the lowest ground under it.
+// A box: near() says how far a point is from its middle line as a round thing would (d < R inside, R = half the thickness): outside
+// it is R + the distance to the box, inside R - the distance to the nearest side, and n points out through that side.
+const BLOCK_N = {};
+function blockCollider(c, p, X, Z, groundAt) {
+  const d = dirOfBearing(p.heading),
+    L = p.length,
+    R = p.thick / 2,
+    half = L / 2;
+  const ax = X - d.x * half,
+    az = Z - d.z * half,
+    bx = X + d.x * half,
+    bz = Z + d.z * half;
+  let g0 = Infinity;
+  for (let k = 0; k <= 8; k++) {
+    const u = k / 8;
+    for (const s of [-1, 1])
+      g0 = Math.min(g0, groundAt(ax + (bx - ax) * u + s * d.z * R, az + (bz - az) * u - s * d.x * R));
+  } // stands on the lowest ground under it: on a slope the high side is a little lower
+  const top = g0 + p.h;
+  Object.assign(c, { R, r: R, h: p.h, g0, L, dx: d.x, dz: d.z, ax, az, bx, bz, ya: g0 + R, yb: g0 + R });
+  Object.assign(c, { cx: X, cz: Z, thick: p.thick, length: L, small: L < 2.5 && p.h < 1.5 });
+  c.near = (x, z, o = {}) => {
+    const a = (x - X) * d.x + (z - Z) * d.z, // along it, from the middle
+      v = (x - X) * -d.z + (z - Z) * d.x, // across (+ to the left of its heading)
+      ea = Math.abs(a) - half,
+      ev = Math.abs(v) - R;
+    let nx, nz, dd;
+    if (ea <= 0 && ev <= 0) {
+      // inside: out through the nearer side
+      if (ev > ea) {
+        dd = R + ev;
+        nx = -d.z * Math.sign(v || 1);
+        nz = d.x * Math.sign(v || 1);
+      } else {
+        dd = R + ea;
+        nx = d.x * Math.sign(a || 1);
+        nz = d.z * Math.sign(a || 1);
+      }
+    } else {
+      const oa = Math.max(0, ea) * Math.sign(a),
+        ov = Math.max(0, ev) * Math.sign(v),
+        l = Math.hypot(oa, ov);
+      dd = R + l;
+      nx = (d.x * oa - d.z * ov) / l;
+      nz = (d.z * oa + d.x * ov) / l;
+    }
+    const u = clamp((a + half) / L, 0, 1);
+    o.d = Math.max(0, dd);
+    o.nx = nx;
+    o.nz = nz;
+    o.u = u;
+    o.y0 = g0;
+    o.qx = ax + d.x * u * L;
+    o.qz = az + d.z * u * L;
+    return o;
+  };
+  c.span = (dd, n, o = []) => {
+    if (dd >= R) return null;
+    o[0] = g0 - 0.3;
+    o[1] = top;
+    return o;
+  };
+  c.top = (x, z) => (c.near(x, z, BLOCK_N).d > R ? null : top);
+  c.topMax = top;
 }
 
 // ------------------------------------------------------------------ meshes
@@ -224,6 +294,19 @@ export function obstacleMesh(c) {
         g.add(l);
       }
     }
+  } else if (c.kind === 'block') {
+    // a dry-stone wall: one box from below the ground to its flat top, a coping stone a little wider on top
+    const L = c.length,
+      T = c.thick,
+      base = c.g0 - 0.3,
+      body = new THREE.Mesh(new THREE.BoxGeometry(T, c.h + 0.3, L), mat('rock'));
+    body.position.set(c.cx, base + (c.h + 0.3) / 2, c.cz);
+    body.rotation.y = Math.atan2(c.dx, c.dz);
+    g.add(body);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(T + 0.04, 0.08, L + 0.04), mat('rock'));
+    cap.position.set(c.cx, c.g0 + c.h - 0.035, c.cz);
+    cap.rotation.y = body.rotation.y;
+    g.add(cap);
   } else if (c.kind === 'boulder') {
     const geo = new THREE.IcosahedronGeometry(1, 2),
       pos = geo.attributes.position;
@@ -394,6 +477,10 @@ export const MOVE_POINTS = {
   kick: 150,
   climb: 60,
   swing: 150,
+  catleap: 160, // 2026-12-17: new families score their own (the vault, kick, mantle and roll kinds score their family's)
+  underbar: 140,
+  spin: 160,
+  wallrun: 180,
 };
 export const MOVE_NAMES = {
   vault: 'Vault',
@@ -406,6 +493,13 @@ export const MOVE_NAMES = {
   kick: 'Kick-off',
   climb: 'Climb',
   swing: 'Swing',
+  zip: 'Zip line',
+  catch: 'Catch', // the flying trapeze (js/move/circus.js)
+  bounce: 'Bounce',
+  catleap: 'Cat leap',
+  underbar: 'Underbar',
+  spin: 'Spin vault',
+  wallrun: 'Wall run',
 };
 export class Flow {
   constructor() {

@@ -15,6 +15,7 @@ import { follow } from './blend.js';
 import { qmul, qrot, qrotInv, qaxis, qbetween, qlerp, qlog, qexp, qnorm, clamp, smooth, wrap } from './quat.js';
 
 const KNUCKLE = new Float64Array([0, 0.105, 0]),
+  WRIST = new Float64Array(3),
   Q = new Float64Array(4),
   V = new Float64Array(3),
   U = new Float64Array(3),
@@ -37,20 +38,24 @@ const SKIN = [
   ['lShin', 0.065],
   ['rShin', 0.065],
 ];
-let shared = null;
-export async function join(P) {
-  const book = await openBook();
-  if (!shared || shared.rig !== P.rig || shared.book !== book)
-    shared = {
-      rig: P.rig,
+const shared = new Map(); // book → its clips on this rig
+export async function join(P, book = null) {
+  book ||= await openBook(); // js/anim/slide.js brings the free one
+  let s = shared.get(book);
+  if (!s || s.rig !== P.rig)
+    shared.set(
       book,
-      clips: new ClipSet(
-        book.bytes,
-        { clips: Object.fromEntries(book.clips.filter((c) => !c.of).map((c) => [c.name, {}])) },
-        P.rig,
-      ),
-    };
-  return new Dancer(P.rig, shared);
+      (s = {
+        rig: P.rig,
+        book,
+        clips: new ClipSet(
+          book.bytes,
+          { clips: Object.fromEntries(book.clips.filter((c) => !c.of).map((c) => [c.name, {}])) },
+          P.rig,
+        ),
+      }),
+    );
+  return new Dancer(P.rig, s);
 }
 
 const C4 = new Float64Array(4),
@@ -261,6 +266,7 @@ export class Dancer {
     this.lift = { x: 0, v: 0 };
     this.stuck = 0;
     this.hips = new Ease();
+    this.shoe = 0; // m: what he has under his soles (skates: js/anim/slide.js)
     this.axis = new Float64Array(3);
     this.side = new Float64Array(3);
     this.over = new Float64Array(3);
@@ -651,14 +657,14 @@ export class Dancer {
         for (let j = 0; j < 3; j++) T[j] += up[j] * m.rise.x;
       } // a foot that still has a way to go is lifted, not dragged
       let sink = 0;
-      for (const p of m.hand ? [KNUCKLE, rig.palm] : [rig.heel, rig.ball]) {
+      for (const p of m.hand ? [KNUCKLE, rig.palm, WRIST] : [rig.heel, rig.ball]) {
         qrot(V, 0, R, 0, p, 0);
         V[0] += T[0];
         V[1] += T[1];
         V[2] += T[2];
         qrot(U, 0, GS.q, e * 4, p, 0);
         for (let j = 0; j < 3; j++) U[j] += GS.p[e * 3 + j];
-        sink = Math.max(sink, Math.min(0.022, this.high(U, 0, b)) - this.high(V, 0, b));
+        sink = Math.max(sink, Math.min(0.022, this.high(U, 0, b)) + (m.hand ? 0 : this.shoe) - this.high(V, 0, b));
       }
       if (sink > 0) for (let j = 0; j < 3; j++) T[j] += up[j] * sink;
     }

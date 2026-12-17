@@ -6,6 +6,10 @@ import { SUB_DT } from '../clock.js';
 
 export { SUB_DT }; // the rules' step (s), two per tick
 
+// A placed line or bridge is walked as a balance line (state 'line'), as it always was; Lantern House's own crossing
+// (js/treehouse/roost.js, component 'roost-crossing') is a walkway with rails and is run on like a floor.
+export const isBalanceSpan = (s) => s?.kind === 'span' && !s.net && s.compId !== 'roost-crossing';
+
 export const G0 = 9.81;
 export const MOVE = LEGACY.move; // today's numbers; the world uses the size of the body (bodyR, bodyH, crawlH). The rules read their profile's own: js/move/tuning.js
 export const STATES = [
@@ -26,6 +30,12 @@ export const STATES = [
   'skin',
   'blade',
   'break',
+  'bdslide',
+  'skydive',
+  'chute',
+  'zip',
+  'swim',
+  'staff', // on a planted staff: js/move/staff.js
 ]; // index = the state code stored in a run frame
 export const CRAWLY = new Set(['crawl', 'slide']),
   FOOTED = new Set(['ground', 'line', 'balance', 'crawl', 'slide']),

@@ -1,3 +1,7 @@
 [
- { "name": "high-cliffs", "title": "High Cliffs (imagined)", "where": "A sandstone valley made by this app, not a real place: walls to climb, towers, a waterfall" }
+ {"name": "high-cliffs", "title": "High Cliffs (imagined)", "where": "A sandstone valley made by this app, not a real place: walls to climb, towers, a waterfall"},
+ {"name": "ski-hill", "title": "Ski Hill & High Ropes", "where": "A 520 m alpine hill with a 340 m downhill ski/rollerblade run, a towering High Ropes canopy course, a treehouse village with rope bridges and zip lines, a 132 m skydiver cliff, an indoor skydiving wind tunnel at the summit, and a mountain pond"},
+ {"name": "rainforest", "title": "Rainforest Canopy (imagined)", "where": "A valley in Borneo made by this app, not a real place: giants of 50 m, lianas, mist, a river far below. The gibbon's place"},
+ {"name": "sea-cliffs", "title": "Sea Cliffs (imagined)", "where": "A rocky coast made by this app, not a real place: cliffs of 25 to 55 m over deep clear water, a cove with a beach, ledges to jump from, sea stacks. Swim and dive"},
+ {"name": "lauterbrunnen", "title": "Lauterbrunnen Valley", "where": "The real valley in Switzerland, measured by swisstopo (\u00a9 swisstopo): a village under 300 to 600 m limestone walls, the Staubbach Falls, wingsuit from the M\u00fcrren edge"}
 ]

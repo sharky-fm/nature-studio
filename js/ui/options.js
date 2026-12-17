@@ -14,9 +14,14 @@ const KEYS = [
   ['W A S D', 'Walk'],
   ['W twice', 'Jog: press it twice quickly and hold'],
   ['Shift', 'Run, as long as you hold it'],
-  ['Space', 'Jump: tap for a small one, hold for a big one. At a log or a rock: over it, or up'],
+  [
+    'Space',
+    'Jump: tap for a small one, hold for a big one. At a log or a rock: over it, or up. High in a fall: the parachute',
+  ],
+  ['Under a parachute', 'A and D turn, W faster, S brake, Space flare to land soft, G let go'],
   ['E', 'Grab a rope, a trunk or an edge; again to let go'],
   ['C', 'Crouch and crawl. While running: slide. Just before you land: roll'],
+  ['Run, jump, C', 'Dive: a flip onto your back into the slide. C again, or 1 to 4: land in that breakdance move'],
   ['Tab', 'Choose how to move'],
   ['F', 'Spider and gibbon: hold it to swing'],
   ['E and C', 'On skates: turn round, and tuck'],
@@ -31,12 +36,14 @@ const TOUCH = [
   ['Left thumb', 'A small push walks, further jogs, all the way runs'],
   ['Jump', 'Tap for a small one, hold for a big one. At a log or a rock: over it, or up'],
   ['Grab', 'A rope, a trunk or an edge; again to let go'],
-  ['Crouch', 'Hold to crawl. While running: slide. Just before you land: roll'],
+  ['Crouch', 'Hold to crawl. While running: slide. Just before you land: roll. In a running jump: dive onto your back'],
+  ['Jump, high up', 'Falling from high up: the parachute. Under it: the flare'],
   ['Pump', 'On a rope: hold it through the bottom of the swing'],
   ['Swing', 'Spider: hold it among tall trees. Gibbon: hold it and push the stick, let go to fly'],
   ['Turn', 'On skates: round to go backward, and back again'],
   ['Drag', 'Anywhere else: look around'],
 ];
+// the gamepad: from the one table of js/move/devices/map.js; all of it on the card (Controllers > Controller help, or View + Menu)
 const PAD = [
   ['Left stick', 'A small push walks, further jogs, all the way runs'],
   ['Right stick', 'Look around'],
@@ -45,8 +52,11 @@ const PAD = [
   ['B', 'Crouch, slide, roll'],
   ['RT or LB', 'Run'],
   ['Y or LT', 'Pump on a rope'],
+  ['Cross', 'Tricks in the air, sliding, in the water'],
+  ['RB', 'Skydive'],
+  ['View, Menu', 'Ways to move, pause'],
 ];
-const PICTURE = new Set(['leaves', 'sound']); // rows the Play screen asked for that are not about how you move
+const PICTURE = new Set(['leaves', 'sound', 'weather', 'wildlife']); // rows the Play screen asked for that are not about how you move
 
 let sheet = null,
   m = null;
@@ -179,7 +189,7 @@ async function together(el) {
           )
           .join(
             '',
-          )}</div><p class="dim">${T.state === 'in' ? (T.others.size ? 'Choose a name to go there.' : 'Nobody else is here yet. Send them the link.') : 'Connecting…'}</p><div class="acts"><button id="oLink">${navigator.share && touch() ? 'Send the link' : 'Copy the link'}</button><button id="oLeave">Leave the room</button></div>`
+          )}</div><p class="dim">${T.state === 'in' ? (T.others.size ? 'Choose a name to go there.' : 'Nobody else is here yet. Send them the link.') : 'Connecting…'}</p><div class="acts"><button id="oLink">${navigator.share && touch() ? 'Send the link' : 'Copy the link'}</button>${T.state === 'in' ? '<button id="oBattle">Breakdance battle here</button>' : ''}<button id="oLeave">Leave the room</button></div>`
       : '<div class="acts"><button id="oRoom">Make a room</button></div><p class="dim">Whoever opens the link sees you run and swing, and you them.</p>'
   }`;
   const name = el.querySelector('#oName');
@@ -195,6 +205,10 @@ async function together(el) {
   };
   b('#oRoom', () => N.join());
   b('#oLeave', () => N.leave());
+  b('#oBattle', () => {
+    closeOptions();
+    N.battle().then((B) => B.openHere()); // a cypher where you stand (js/net/battle.js)
+  });
   for (const e of el.querySelectorAll('[data-who]'))
     e.onclick = () => {
       closeOptions();
@@ -231,6 +245,7 @@ export function refreshOptions() {
     ${best.length ? `<p class="dim">Best times: ${best.map((r) => r.time.toFixed(1) + ' s').join(', ')}</p>` : ''}
     <section id="oTogether" hidden></section>
     <section><h3>Movement</h3><div id="oMove"></div>${seg('Gravity', GRAVITY_PRESETS, (v) => Math.abs(m.gf - v) < 0.005, 'g')}</section>
+    <section id="oDevices" hidden></section>
     <section><h3>Controls</h3><div class="two">${touch ? keyList(TOUCH) : keyList(KEYS)}<div><h4>Gamepad</h4>${keyList(PAD)}</div></div></section>
     <section><h3>Camera</h3>${seg(
       'View',
@@ -261,6 +276,10 @@ export function refreshOptions() {
   renderFlagRows(box.querySelector('#oMore'), 'move', (f) => PICTURE.has(f.name));
   renderFlagRows(box.querySelector('#oSet'), 'settings', (f) => !PICTURE.has(f.name));
   together(box.querySelector('#oTogether'));
+  if (ctx.devices)
+    import('../move/devices/devices-ui.js').then(
+      (U) => optionsOpen() && U.fillControllers(box.querySelector('#oDevices'), ctx.devices),
+    ); // gamepads, a joystick, MIDI pads
   fillRanges(box);
   box.scrollTop = y;
   more();

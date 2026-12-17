@@ -29,16 +29,16 @@ export const BLADE = {
   step: 0.24,
   tall: 1.8,
   low: 0.78, // m: what one jump clears; what he rides or hops over; the body's height, and in a tuck
-  roll: { path: 0.15, rough: 0.6, wood: 0.1, log: 0.45, rock: 0.3, net: 1.5, water: 3.4 }, // m/s²: what rolling costs
-  drag: [0.0031, 0.0018], // 1/m: the air, upright and in a tuck
-  soft: 0.008, // 1/m: leaves and roots take more the faster he goes
-  pace: { cruise: 7.2, sprint: 9.4, back: 5.2, wade: 1.6 },
-  most: 17, // m/s
-  push: { acc: 3.1, power: 5.6, sprint: 7.6, back: 3.6 }, // m/s², W/kg
+  roll: { path: 0.14, rough: 0.36, wood: 0.1, log: 0.42, rock: 0.28, net: 1.5, water: 3.4 }, // m/s²: what rolling costs
+  drag: [0.0028, 0.0016], // 1/m: the air, upright and in a tuck
+  soft: 0.006, // 1/m: leaves and roots take more the faster he goes
+  pace: { cruise: 9.6, sprint: 13.4, back: 6.4, wade: 2.0 },
+  most: 28, // m/s
+  push: { acc: 4.8, power: 9.2, sprint: 13.8, back: 5.0 }, // m/s², W/kg
   edge: [0.5, 0.73],
   turn: 3.2,
   scrub: 1.2, // rad: the most he can lean on leaves and on a path; rad/s at walking speed; m/s² lost at 45°
-  stroke: [0.6, 1.1], // s
+  stroke: [0.42, 0.78], // s
   brake: [0.9, 2.9],
   hockey: [4.6, 6.2, 4.3], // m/s²: a drag and a T-stop; a hockey stop on leaves, on a path, and from what speed
   stand: 1.1, // m/s²: a slope he can stand on, skates across
@@ -195,7 +195,7 @@ export function step(R, dt, w) {
 const kindOf = (s) =>
   !s
     ? null
-    : s.kind === 'floor'
+    : s.kind === 'floor' || s.kind === 'ramp' || s.kind === 'helix'
       ? 'wood'
       : s.kind === 'span'
         ? 'net'

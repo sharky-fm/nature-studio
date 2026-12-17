@@ -165,15 +165,17 @@ body:not(.ready) :is(#top, #panel, #palette, #navhud, #scalebar) { visibility:hi
   .more .pal-items { -webkit-mask-image:linear-gradient(to left, transparent, #000 34px); mask-image:linear-gradient(to left, transparent, #000 34px); } .less .pal-items { -webkit-mask-image:linear-gradient(to right, transparent, #000 34px); mask-image:linear-gradient(to right, transparent, #000 34px); } .more.less .pal-items { -webkit-mask-image:linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent); mask-image:linear-gradient(to right, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
 }
 @container top (max-width:960px) { .layers .ic { display:none; } .layers .on { box-shadow:inset 0 -2px var(--sun); border-radius:4px; } }
+@container top (max-width:1060px) { .layers:has(#bMap) .ic { display:none; } .layers:has(#bMap) .on { box-shadow:inset 0 -2px var(--sun); border-radius:4px; } } /* the Map button (js/region/index.js) makes the row longer */
 @container top (max-width:470px) { .layers button { width:40px; padding:0 !important; } .layers .ic { display:block; } .layers span { display:none; } .layers .on { box-shadow:none; } }
 /* two rows: the place and Play, then the rest */
 @media (min-width:820px) and (max-width:1250px) and (min-height:501px) { :root { --top-h:104px; } #top { flex-wrap:wrap; } #top .place { order:1; flex:0 1 auto; max-width:calc(100% - 108px); } #bMode { order:2; margin-right:auto; } #top .layers { order:3; } #top .hist { order:4; } #top::after { content:''; order:2; flex:0 0 100%; height:0; margin-top:-8px; } }
+@media (min-width:1251px) and (max-width:1300px) and (min-height:501px) { :root:has(#bMap) { --top-h:104px;} body:has(#bMap) #top { flex-wrap:wrap;} body:has(#bMap) #top .place { order:1; flex:0 1 auto; max-width:calc(100% - 108px);} body:has(#bMap) #bMode { order:2; margin-right:auto;} body:has(#bMap) #top .layers { order:3;} body:has(#bMap) #top .hist { order:4;} body:has(#bMap) #top::after { content:''; order:2; flex:0 0 100%; height:0; margin-top:-8px;} } /* the same with the Map button, a little wider */
 
 /* ---------------------------------------------------------------- a phone held upright: the card is a sheet */
 @media (max-width:559px), (max-width:819px) and (min-height:501px) {
   :root { --edge:max(8px, env(safe-area-inset-left)); --edge-r:max(8px, env(safe-area-inset-right)); --edge-t:max(8px, env(safe-area-inset-top)); --edge-b:env(safe-area-inset-bottom); --sheet:46dvh; --tabs-h:48px; --tray-h:98px; --top-h:104px; }
   #top { right:var(--edge-r); flex-wrap:wrap; gap:6px; } #top .place { order:1; flex:1 1 calc(100% - 8.2rem); } #siteName { flex:1; } #bMode { order:2; } #top .layers { order:3; } #top .hist { order:4; margin-left:auto; }
-  #top .layers button, #top .hist button { flex-direction:column; gap:2px; width:49px; min-height:44px; padding:0; font-size:11px; } #top .layers span, #top .layers .ic { display:block; } #top .layers .on { box-shadow:none; } #top .layers button:last-child span { font-size:0; } #top .layers button:last-child span::after { content:'Site'; font-size:11px; } #top .layers .gap, #bWarn { display:none !important; } #top .layers .ic { width:19px; height:19px; } #top .hist button.square { width:42px; }
+  #top .layers button, #top .hist button { flex-direction:column; gap:2px; width:49px; min-height:44px; padding:0; font-size:11px; } #top .layers span, #top .layers .ic { display:block; } #top .layers .on { box-shadow:none; } #top .layers #bHome span { font-size:0; } #top .layers #bHome span::after { content:'Site'; font-size:11px; } #top .layers .gap, #bWarn { display:none !important; } #top .layers .ic { width:19px; height:19px; } #top .hist button.square { width:42px; }
   #navhud { left:auto; right:var(--edge-r); bottom:auto; top:calc(var(--edge-t) + 112px); } #navHelpCard { left:8px; right:8px; width:auto; bottom:auto; top:calc(var(--edge-t) + 112px); } #scalebar { display:none; }
   .nav-pill button { width:40px; min-height:36px; } #navhud { gap:5px; } #navCompass { width:42px; height:42px; min-height:42px; }
   #panel { top:auto; left:0; right:0; bottom:0; width:auto !important; height:calc(var(--sheet) + var(--edge-b)); max-height:none; border-radius:16px 16px 0 0; padding-bottom:var(--edge-b); box-shadow:0 -6px 24px rgba(20,14,6,.25); } #panel.min { height:calc(var(--tabs-h) + var(--edge-b)); }
@@ -188,7 +190,8 @@ body:not(.ready) :is(#top, #panel, #palette, #navhud, #scalebar) { visibility:hi
 }
 /* a short or narrow one: while the card is open two fingers do what the buttons do (zoom, turn, tilt); fold it and they are back */
 @media (max-width:559px) and (max-height:899px), (max-width:819px) and (min-height:501px) and (max-height:899px) { body:not(.pmin) .nav-pill { display:none; } }
-@media (max-width:395px) { #top h1 { display:none; } #siteName { font-size:17px; } #top .layers button { width:44px !important; } #top .hist button.square { width:38px !important; } }
+@media (max-width:559px), (max-width:819px) and (min-height:501px) { #top .layers:has(#bMap) button { width:42px; } } /* the Map button: six layers and Undo still in one row, off the compass */
+@media (max-width:395px) { #top .layers:has(#bMap) button { width:38px !important; } #top h1 { display:none; } #siteName { font-size:17px; } #top .layers button { width:44px !important; } #top .hist button.square { width:38px !important; } }
 /* ---------------------------------------------------------------- a phone on its side: everything low, the card narrow */
 @media (max-height:500px) and (min-width:560px) {
   :root { --edge:max(8px, env(safe-area-inset-left)); --edge-r:max(8px, env(safe-area-inset-right)); --edge-t:8px; --edge-b:8px; --panel-w:318px; --tray-h:92px; --top-h:46px; }
@@ -200,6 +203,7 @@ body:not(.ready) :is(#top, #panel, #palette, #navhud, #scalebar) { visibility:hi
   #tabs button { min-height:38px; padding:0 .42rem; font-size:13px; } #tabs #bMin { width:30px; } #pbody { padding:.2rem .8rem .9rem; }
 }
 @media (max-height:500px) and (min-width:560px) and (max-width:860px) { :root { --top-h:98px; } #top { flex-wrap:wrap; } #top .place { order:1; max-width:calc(100% - 100px); } #bMode { order:2; } #top .layers { order:3; } #top .hist { order:4; } #top::after { content:''; order:2; flex:0 0 100%; height:0; margin-top:-6px; } }
+@media (max-height:500px) and (min-width:861px) and (max-width:950px) { :root:has(#bMap) { --top-h:98px;} body:has(#bMap) #top { flex-wrap:wrap;} body:has(#bMap) #top .place { order:1; max-width:calc(100% - 100px);} body:has(#bMap) #bMode { order:2;} body:has(#bMap) #top .layers { order:3;} body:has(#bMap) #top .hist { order:4;} body:has(#bMap) #top::after { content:''; order:2; flex:0 0 100%; height:0; margin-top:-6px;} } /* the same with the Map button, a little wider */
 /* ---------------------------------------------------------------- the card of an item on a phone: the score is one line, and what you can pull comes right after it */
 .later, .brief { display:none; } #pbody .score :is(.why, .tree) { margin:.1rem 0 0; } .score .why:empty { display:none; } .score .tree { color:var(--dim); font-size:13px; }
 .score.is-bad .rings { opacity:.5; } .score:is(.is-bad, .is-warn) .word { font-size:19px; }

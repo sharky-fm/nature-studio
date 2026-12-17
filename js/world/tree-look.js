@@ -15,14 +15,14 @@ import { flagShadows } from '../render/shadows.js';
 import { LOOK } from '../render/look.js';
 import { leafDepth, limbColours } from '../render/look-materials.js';
 import { registerFlag } from '../ui/flags.js';
+import { quality } from '../render/quality.js';
 import * as DC from '../design-core.js';
 import { partsGeometry, SPRAY, woodOf } from './tree-grow.js';
 import { growTreeParts } from './forest/grow.js';
 import { closeLeaves } from './forest/close-leaves.js';
 import { U } from './forest/shader.js';
 
-const NEAR = 50,
-  BAND = 5; // metres: closer than this a tree has all its twigs and leaves
+const BAND = 5; // metres: closer than quality's treeNear (50 m; none in a headset) a tree has all its twigs and leaves
 const trees = new Map(); // id → { rec, parts, ids: { nearBark, ... }, near }
 let group = null,
   batches = null,
@@ -294,7 +294,8 @@ const at = new THREE.Vector3();
 function update() {
   if (dirty && !growing.size) build();
   if (!batches) return;
-  const c = ctx.camera.position;
+  const c = ctx.camera.position,
+    NEAR = quality.get('treeNear');
   for (const b of [batches.nearleaf, batches.farleaf]) {
     b.castShadow = bare();
     b.receiveShadow = !bare();

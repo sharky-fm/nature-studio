@@ -52,6 +52,9 @@ export class EarthControls {
     this.rotateSpeed = 0.0052;
     this.zoomSpeed = 0.00125;
     this.inertiaDecay = 7.5;
+    // In orbit (Move) mode, what the hand turned and zoomed since the follow camera last asked (js/move/follow.js byHand): a = azimuth,
+    // e = elevation (rad), k = distance factor, n = how many. What was meant, before the lens was kept out of the ground
+    this.turned = { a: 0, e: 0, k: 1, n: 0 };
     this.instantMode = false; // true in headless selftest/render for instant framing
 
     this._groundFn = null;
@@ -103,6 +106,7 @@ export class EarthControls {
   // ---- configuration
   setNavMode(m) {
     this.navMode = m === 'orbit' ? 'orbit' : 'earth';
+    this.maxPolarAngle = (this.navMode === 'orbit' ? 175 : 84) * DEG; // in Move the view may look up at the sky: the lens below the point it looks at
     this.stopMotion();
     this._updateCursor();
   }
@@ -367,6 +371,12 @@ export class EarthControls {
   }
 
   _applyOrbitDelta(dTheta, dPhi, pivot = null) {
+    if (this.navMode === 'orbit') {
+      const H = this.turned;
+      H.a += dTheta;
+      H.e -= dPhi;
+      H.n++;
+    }
     if (pivot && this.navMode === 'earth') {
       // Rotate both camera and target around the exact world point grabbed (zero jump!)
       const relCam = _v1.copy(this.object.position).sub(pivot);
@@ -405,6 +415,10 @@ export class EarthControls {
   }
 
   _applyZoom(scale, anchor = null) {
+    if (this.navMode === 'orbit') {
+      this.turned.k *= scale;
+      this.turned.n++;
+    }
     const oldDist = this.getDistance();
     const newDist = clamp(oldDist * scale, this.minDistance, this.maxDistance);
     const actualScale = newDist / Math.max(0.01, oldDist);

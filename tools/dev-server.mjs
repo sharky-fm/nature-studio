@@ -52,7 +52,9 @@ if (UNKNOWN) {
   console.error(`dev-server: unknown option ${UNKNOWN}\nUsage: node tools/dev-server.mjs [port] [--lan]`);
   process.exit(2);
 }
-const LAN = FLAGS.includes('--lan');
+// Private phone preview behind Tailscale Serve. Serve only the game assets and the ski hill.
+const treehouseOnly = process.env.NS_TREEHOUSE_ONLY === '1';
+const LAN = !treehouseOnly && FLAGS.includes('--lan');
 const HOST = LAN ? '0.0.0.0' : '127.0.0.1';
 const PORT = Number(ARGS.find((a) => !a.startsWith('--')) || process.env.PORT || 8799);
 
@@ -376,6 +378,24 @@ function saveTape(req, res) {
 function handle(req, res) {
   const url = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
   const p = url.pathname;
+  if (treehouseOnly) {
+    if (!['GET', 'HEAD'].includes(req.method)) return send(res, 405, 'Read only');
+    const json = (value) => send(res, 200, JSON.stringify(value), { 'Content-Type': 'application/json' });
+    if (p === '/webapps/tree-finder/data/parks.json' || p === '/webapps/nature-studio/sites/private-places.json')
+      return json([]);
+    if (p === '/webapps/nature-studio/sites/places.json')
+      return json(
+        JSON.parse(readFileSync(join(ROOT, 'sites/places.json'), 'utf8')).filter((s) => s.name === 'ski-hill'),
+      );
+    if (p === ROOM_PATH) return json({ rooms: false });
+    if (p === '/') {
+      res.writeHead(302, { Location: '/webapps/nature-studio/?site=ski-hill&treehouse=play' });
+      return res.end();
+    }
+    if (!/^\/webapps\/nature-studio\/(?:index\.html$|$|(?:js|css|assets|vendor|parts|sites\/ski-hill)\/)/.test(p))
+      return notFound(res, p);
+    if (/%(?:2e|2f|5c|25)/i.test(p)) return notFound(res, p);
+  }
   if (p === TAPE_PATH) return saveTape(req, res);
   if (p === ROOM_PATH && req.method === 'GET')
     return send(res, mayPlay(req) ? 200 : 403, JSON.stringify({ rooms: mayPlay(req) }), {
@@ -422,7 +442,7 @@ function mayPlay(req) {
     o = req.headers.origin;
   return isLoopback(req.socket.remoteAddress) && !!h && (o === undefined || o === `http://${h}`);
 }
-serveRooms(server, ROOM_PATH, mayPlay);
+if (!treehouseOnly) serveRooms(server, ROOM_PATH, mayPlay);
 server.on('error', (e) => {
   console.error(`dev-server: cannot listen on ${HOST}:${PORT}: ${e.message}`);
   process.exit(1);

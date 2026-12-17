@@ -3,10 +3,12 @@
 //   acornsOf(skin, tree, seed)          → [{ x, y, z, nx, ny, nz, near, kind: 'easy' | 'out' | 'tip' | 'hole', got }]   near: how close he has to come (m)
 //   waterOf(site)                       → null, or (x, z) → the height of the water's face there (far down where there is none), as js/world/water.js has laid it
 //   ROOM                                m: forest trees that stand nearer than this are left out while his tree is there
+//   PATCH, patchOf(trees, at)           m: the forest's trees within this of his tree (outside ROOM) he can climb and leap between; → those records, plain (for the worker)
 import { V, set, flat, unit } from './squirrel-skin.js';
 import { rng } from '../world/close-tree/math.js';
 
 export const ROOM = 8.5,
+  PATCH = 32, // m round his tree: the trees of the forest in it are his too, trunks and thick limbs (js/world/forest/wood.js), and so far he may go
   TREE = { seed: 7, kind: 'oak' };
 const PLACES = {
   // scene x and z
@@ -131,5 +133,30 @@ export function acornsOf(S, tree, seed = 1) {
   some('out', 3, mid, (l) => 1.6 + R() * Math.min(3, B.length[l.id] - 2), 1.8);
   some('tip', 10 - out.length, thin, (l) => S.end(l.id) - 0.06 - R() * 0.06, 1.8);
   for (const a of out) unit(set(p, a.nx, a.ny, a.nz));
+  return out;
+}
+
+// the forest's trees he may run on: within PATCH of his tree, not those left out for its crown, not the app's own; plain records for the worker
+export function patchOf(trees, at, reach = PATCH) {
+  const out = [];
+  for (const t of trees || []) {
+    if (t.kind === 'app' || t.outer || t.arch == null) continue;
+    const d = Math.hypot(t.x - at.x, t.z - at.z);
+    if (d < ROOM || d > reach) continue;
+    out.push({
+      id: t.id,
+      x: t.x,
+      y: t.y,
+      z: t.z,
+      H: t.H,
+      base: t.base,
+      D: t.D,
+      r: t.r,
+      yaw: t.yaw,
+      arch: t.arch,
+      lean: [...t.lean],
+      off: [...t.off],
+    });
+  }
   return out;
 }

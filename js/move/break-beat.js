@@ -1,8 +1,8 @@
-// The beat of breakdance mode: a simple break at 110 a minute, made here out of tones and noise, nothing recorded and nothing quoted. It runs on the clock of
+// The beat of breakdance mode: a simple break at 110 a minute (or the tempo a knob gave, js/move/break.js beatAt), made here out of tones and noise, nothing recorded and nothing quoted. It runs on the clock of
 // the rules (beat number = their seconds * 110 / 60), because steps and power moves lock to that (js/move/break.js).
-//   const B = new Beat();  B.on = true;  B.tick(mover, playing) every frame;  B.wake() from a press (a page may only make sound after one);  B.stop()
+//   const B = new Beat();  B.on = true;  B.tick(mover, playing) every frame (mover: anything with simT, and rules.beatShift added to it);  B.wake() from a press (a page may only make sound after one);  B.stop()
 // Silent when the app's sound is off.
-import { BREAK } from './break.js';
+import { beatAt, timeAt } from './break.js';
 import { ON } from '../audio.js';
 
 // sixteen steps of a bar; numbers are how hard
@@ -71,14 +71,15 @@ export class Beat {
       this.level = 1;
       this.out.gain.setTargetAtTime(0.42, a.currentTime, 0.08);
     }
-    const now = m.simT + (m.clock?.alpha || 0) / 60,
+    const now = m.simT + (m.clock?.alpha || 0) / 60 + (m.rules?.beatShift || 0), // in a battle the beat runs on its clock (js/net/battle.js)
       off = a.currentTime - now;
     this.off = this.off === null || Math.abs(off - this.off) > 0.12 ? off : this.off + (off - this.off) * 0.02; // the rules' clock in the sound's own: followed slowly, so that a slow picture does not make it limp
-    const step = 60 / BREAK.bpm / 4,
+    const R = m.rules, // its tempo (a knob can turn it, js/move/devices/): the sixteenth k sounds at timeAt(R, k / 4)
       until = now + 0.14;
-    let k = Math.ceil(now / step);
+    let k = Math.ceil(beatAt(R, now) * 4);
     if (this.next < k || this.next > k + 16) this.next = k;
-    for (; this.next * step < until; this.next++) this.play(this.next, this.next * step + this.off + 0.02);
+    for (; timeAt(R, this.next / 4) < until; this.next++)
+      this.play(this.next, timeAt(R, this.next / 4) + this.off + 0.02);
   }
   play(k, t) {
     const i = ((k % 16) + 16) % 16,

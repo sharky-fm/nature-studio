@@ -6,6 +6,12 @@ shows it, and a tool that copies it out with everything it needs and nothing els
 | Part | What | Copy it |
 |---|---|---|
 | [gibbon](gibbon/README.md) | swings hand over hand through any branches; rules, figure, fur | `node tools/parts.mjs copy gibbon <folder>` |
+| [library](library/README.md) | every move in one list by kind and source, searched, liked on the device, played slowly, mirrored, chained | `node tools/parts.mjs copy library <folder>` |
+| [ocean](ocean/README.md) | a sea from the wind (directed-ocean's FFT waves) on the GPU, the same waves on the CPU for what floats | `node tools/parts.mjs copy ocean <folder>` |
+| [digger](digger/README.md) | a bulldozer and a backhoe that dig, push and dump dirt that keeps its volume and slides to 35 degrees | `node tools/parts.mjs copy digger <folder>` |
+| [staff](staff/README.md) | a wooden staff: vault on it, spin it, plant it and flip off it; both hands on it, its tip on the ground | `node tools/parts.mjs copy staff <folder>` |
+| [wildlife](wildlife/README.md) | animals living round a player on their own (animaJS): butterflies, birds, deer, fish ..., each on its own ground | `node tools/parts.mjs copy wildlife <folder>` |
+| [konstrukt](konstrukt/README.md) | every KonstruktJS structure (94 kinds), fitted to your ground and solid where it is drawn: decks, steps and walls to stand on | `node tools/parts.mjs copy konstrukt <folder>` |
 
 Before you use one: `CREDITS.md` and `THIRD-PARTY-LICENSES.md` say where everything came from, and both go with every copy.
 
@@ -40,8 +46,14 @@ Measured 2026-12-14 by following the imports: how many files the rules of each f
 | Feature | Files | How close |
 |---|---|---|
 | Rope swing physics (`js/sim.js`) | 1 | ready; needs a guide and an example |
+| Bird flight (`js/move/bird-flight.js`, 2026-12-17) | 1 | ready, imports nothing: take-off, flap, glide, bank, dive, landing on ground or a branch; the figure is animaJS's bird rig (`js/anim/animal.js`); needs a guide and an example |
+| Small animals (`js/move/insect-rules.js`, 2026-12-18) | 1 | ready, imports nothing: fly, hover and land, crawl and climb onto a stone, leap, a frog's hops and swimming; the figure is animaJS's insects, frogs, snails and worms (`js/anim/insect.js`, which still reads the app's camera and world); needs a guide and an example |
+| Parachute (`js/move/chute.js`, 2026-12-17) | 1 | ready, imports nothing; the canopy is `js/anim/chute-look.js` (three.js only); needs a guide and an example |
+| Zip line (`js/move/zip.js` + `js/treehouse/zipline.js`, 2026-12-17) | 3 | close: the ride and the cable are pure and small; zipline.js leans on the tree model only for the pull on the trees |
+| Trampoline, net and mat (`js/move/circus.js` beds, 2026-12-17) | 3 | the bed's spring and the push on timing would come out easily; the rest of the file is the ski hill's circus |
 | Trees for climbing (`js/world/grove-plan.js`) | 1 | ready; needs a guide and an example |
 | Rocks in a creek (`js/world/creek/plan.js`) | 4 | ready; needs a guide and an example |
+| Controllers (`js/move/devices/map.js`, `instrument.js`, 2026-12-17) | 3 | ready: the tables, MIDI, learning and the pads as an instrument are pure; the page side is `devices-page.js` |
 | Breakdance moves (`js/move/break.js`) | 4 | the rules are; the downloaded dance animations may not be passed on, the free set may |
 | Squirrel (`js/move/squirrel.js`) | 10 | the rules are; a guide and an example are missing, and the example needs the close-up tree (31 files) |
 | Rollerblades (`js/move/blade.js`) | 19 | the rules themselves are small, but they import the app's whole world file |

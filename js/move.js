@@ -12,6 +12,9 @@
 // momentum that carries through chained moves, a flow score, and a course (start →
 // checkpoints → finish) with a timer and best-run ghosts. These moves are GAME ANIMATION:
 // hand-authored, procedurally posed, forgiving timing, not physics.
+// 2026-12-17: stone walls, and dive kong, palm spin / reverse vault / wall spin (Grab), underbar, tic-tac off walls, wall run,
+// cat leap, wall flip, gainer / webster / side flip (move/traverse.js, athlete.js, tricks.js); every move named, the chain on
+// the play screen (move/combo.js); courses for them per place (move/parkour-courses.js → designs/parkour/).
 //
 // HONEST LIMITS: this is a simple animated, lightly simulated figure — a point
 // with a procedurally posed stick body, not a physics human. Walking, climbing
@@ -26,6 +29,7 @@
 //   clock.js          the fixed tick (1/60 s), seeded random numbers     move/tape.js      a run as its inputs: record, save, play
 //   move/tuning.js    every number of walking, flying, landing           move/felt-wrong.js  the "that felt wrong" button
 //   move/events.js    what happened: footstep, jump, land, vault, ...    move/messages.js, dust.js  what is said and raised for it
+//   move/combo.js     the names of a chain of parkour moves, clean landings (2026-12-17: kong, tic-tac, wall flip, cat leap, ...)
 //   move/view.js      the body between two ticks, as it is drawn         anim/interface.js the seam for a better figure
 //   move/common.js    state names, small maths                           move/input.js     stick, buttons, keys → intent
 //   move/world.js     what can be stood on, hit, climbed, grabbed        move/camera.js, follow.js  first person; the follow camera
@@ -36,8 +40,14 @@
 //   move/web.js       spider mode: swinging from tree to tree on a line
 //   move/gibbon-mode.js  the switch to the gibbon: gibbon.js his rules, gibbon-plan.js where the next hand goes, gibbon-view.js his camera
 //   move/climb-skin.js, climb-holds.js  on rock (world.skins): spider mode fast, on foot from hold to hold; climb-cam.js  its camera
-//   move/break.js     breakdance: from move to move; break-mode.js its page side (loaded when chosen), break-book.js the moves
+//   move/break.js     breakdance: from move to move; break-mode.js its page side (loaded when chosen), break-book.js the moves,
+//                     break-menu.js the menu on the right edge (list and hold-and-slide fan), break-kinds.js the category of every move
+//   move/tricks.js    breakdance on the way downhill, flips in the air, the skydive; tricks-ui.js their keys and the bar of moves
+//   move/tunnel.js    the wind tunnel: in by the door, the air carries him; tunnel-page.js puts it up where there is one
+//   move/circus.js    the circus of the ski hill: trampolines, nets and mats as beds, the giant swing, the trapezes and the catch; circus-page.js
+//   move/zip.js       riding a zip line (js/treehouse/zipline.js the cable); zip-page.js the trolley over him
 //   move/squirrel-mode.js  the switch to the squirrel: squirrel.js his rules, squirrel-leap.js where he leaps, squirrel-view.js his camera
+//   move/animal-mode.js  the horse and every other animal of animaJS (vendor/animajs): anim/animal.js the figure, ui/animal-list.js the list
 //   anim/             the athlete: clips, planted feet, hands on things  move/hud.js       stick, status line, cue pill
 //   move/animator.js, poser.js  the old figure of ?classic=1
 //   move/effects.js   shadow, dust, ropes, landing ring                  move/panel.js     the 🏃 Move tab
@@ -83,6 +93,7 @@ export {
 export { poseKind } from './move/animator.js';
 export { computePose as poseJoints } from './character.js'; // its old name
 
+const Combo = CLASSIC.value ? null : (await import('./move/combo.js')).Combo; // the parkour combo: ?classic=1 has none, and does not load it
 if (!CLASSIC.value) await import('./anim/athlete.js'); // registers 'athlete'; ?classic=1 does not even load it
 
 const WELCOME = 'Click the ground or press WASD to drop in';
@@ -126,6 +137,7 @@ export class Mover {
     this.world.rocky = () => !!this.rules.T.pace; // the rocks of the creek are there for every body but legacy's, whose runs and numbers stay what they were
     this.effects = new Effects(this.group, this.rules.events, () => this.T);
     tellMessages(this.rules.events, (t, ms) => this.say(t, ms));
+    this.combo = Combo ? new Combo(this.rules.events) : null; // the names of a chain of moves, and clean landings (js/move/combo.js): the play screen shows them
     this.rig = new CameraRig(this);
     this.pad = new Pad(() => this.rig.forward(), { today: !this.T.pace });
     if (!CLASSIC.value)

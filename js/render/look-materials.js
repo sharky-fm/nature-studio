@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { ctx } from '../ctx.js';
 import { Q } from '../ui/flags.js';
 import { AIR } from './air.js';
-import { addShaderHook, injectAfter } from './hooks.js';
+import { patchShader, addShaderHook, injectAfter } from './hooks.js';
 import { defineMaterial, newMat, recipeOf, restyle, roles } from './materials.js';
 import { arrayTexture } from './textures.js';
 import { growModels, growSprays } from '../world/forest/grow.js';
@@ -109,20 +109,29 @@ function finishBark(m) {
       sh,
       'vertex',
       'common',
-      `attribute vec4 bark; varying vec4 vBark; varying vec3 vBarkAlong; ${SLENDER} ${WIND_GLSL}`,
+      `attribute vec4 bark; varying vec4 vBark; varying vec3 vBarkAlong; varying vec3 vBarkWorldN; varying vec3 vBarkWorldP; ${SLENDER} ${WIND_GLSL}`,
     );
     injectAfter(
       sh,
       'vertex',
       'begin_vertex',
-      `vBark = bark; if ( bark.z > 0.0 ) { ${WORLD_AT} vec3 nsPush = nsWindAt( nsAt.xyz, bark.z ); ${PUSH} }
+      `vBark = bark;
+      { ${WORLD_AT} vBarkWorldP = nsAt.xyz; vec3 wn = objectNormal;
+        #ifdef USE_BATCHING
+          wn = mat3( batchingMatrix ) * wn;
+        #endif
+        #ifdef USE_INSTANCING
+          wn = mat3( instanceMatrix ) * wn;
+        #endif
+        vBarkWorldN = normalize( mat3( modelMatrix ) * wn );
+        if ( bark.z > 0.0 ) { vec3 nsPush = nsWindAt( nsAt.xyz, bark.z ); ${PUSH} } }
       { float r = fract( bark.x ); if ( r > 0.0005 && r < 0.2 ) { ${WORLD_AT} transformed += normalize( objectNormal ) * r * ( slender( r, distance( nsAt.xyz, cameraPosition ) ) - 1.0 ); } }`,
     );
     injectAfter(
       sh,
       'fragment',
       'common',
-      'precision highp sampler2DArray; uniform sampler2DArray uBarkA, uBarkN; uniform float uLimbs; varying vec4 vBark;',
+      'precision highp sampler2DArray; uniform sampler2DArray uBarkA, uBarkN; uniform float uLimbs; varying vec4 vBark; varying vec3 vBarkWorldN; varying vec3 vBarkWorldP;',
     );
     injectAfter(
       sh,
@@ -130,12 +139,24 @@ function finishBark(m) {
       'map_fragment',
       `
       float bLayer = floor( vBark.x + 0.5 ), bTwig = clamp( vBark.y, 0.0, 1.0 ); vec3 bN = texture( uBarkN, vec3( vUv, bLayer ) ).rgb;
+      float bMoss = 0.0;
       { vec3 c = texture( uBarkA, vec3( vUv, bLayer ) ).rgb, c2 = texture( uBarkA, vec3( vUv * 0.31 + 0.37, bLayer ) ).rgb;
         c *= 0.72 + 0.5 * dot( c2, vec3( 0.333 ) ) / 0.22 * 0.5;                          // big patches, so that the repeat does not show
         c = mix( c, vec3( 0.150, 0.125, 0.098 ), bTwig );
+        // Tree Lab-inspired mossy upper branch shoulders & damp north-facing bark crevices
+        float mUp = smoothstep( 0.26, 0.78, normalize( vBarkWorldN ).y );
+        float mCol = 0.5 + 0.32 * sin( vBarkWorldP.x * 1.9 + vBarkWorldP.z * 1.4 ) * cos( vBarkWorldP.y * 1.3 - vBarkWorldP.x * 0.8 ) + 0.18 * sin( vBarkWorldP.y * 4.7 + vBarkWorldP.z * 3.9 );
+        bMoss = mUp * smoothstep( 0.32, 0.76, mCol + 0.28 * ( 1.0 - bN.b ) ) * ( 1.0 - 0.85 * bTwig ) * 0.68;
+        vec3 mossCol = mix( vec3( 0.11, 0.20, 0.06 ), vec3( 0.23, 0.34, 0.10 ), clamp( mCol, 0.0, 1.0 ) );
+        c = mix( c, mossCol, bMoss );
         diffuseColor.rgb *= c * ( 0.55 + 0.45 * smoothstep( 0.05, 0.5, bN.b + bTwig ) ); }`,
     );
-    injectAfter(sh, 'fragment', 'roughnessmap_fragment', 'roughnessFactor = mix( 0.96, 0.82, bN.b );');
+    injectAfter(
+      sh,
+      'fragment',
+      'roughnessmap_fragment',
+      'roughnessFactor = mix( mix( 0.96, 0.82, bN.b ), 0.98, bMoss * 0.75 );',
+    );
     injectAfter(
       sh,
       'fragment',
@@ -240,9 +261,10 @@ const finishLeaf = (first) => (m) => {
       sh,
       'fragment',
       'lights_physical_pars_fragment',
-      LEAF_LIGHT.replace('* 1.5 * sun', '* 1.5 * uLeafOn * sun').replace(
-        'directLight.color * vLeaf.w',
-        `directLight.color * mix( ${BARE}.y, vLeaf.w, uLeafOn )`,
+      patchShader(
+        LEAF_LIGHT,
+        ['* 1.5 * sun', '* 1.5 * uLeafOn * sun'],
+        ['directLight.color * vLeaf.w', `directLight.color * mix( ${BARE}.y, vLeaf.w, uLeafOn )`],
       ),
     ); // no light comes through a twig
     injectAfter(

@@ -112,17 +112,18 @@ export class Effects {
     for (const s of swings) {
       const m = new THREE.Mesh(ROPE_GEO, ROPE_MAT);
       updateRopeMesh(m, s.top, s.top.clone().add(new THREE.Vector3(0, -s.L, 0)));
+      m.visible = s.own !== 'trapeze'; // a trapeze draws its own two ropes and its bar (js/world/circus-look.js)
       this.ropesGroup.add(m);
     }
   }
   // while the body swings, its rope runs to the hands instead of hanging; b = the body as it is drawn (js/move/view.js)
   updateRopes(b, swings) {
     const held = b.state === 'swing' ? b.swing.s : null;
-    this.ropeLine.visible = !!held;
+    this.ropeLine.visible = !!held && held.own !== 'trapeze';
     if (held) updateRopeMesh(this.ropeLine, held.top, b.hands, TAIL);
     swings.forEach((s, k) => {
       const l = this.ropesGroup.children[k];
-      if (l) l.visible = s.compId !== (held ? held.compId : null);
+      if (l) l.visible = s.own !== 'trapeze' && s.compId !== (held ? held.compId : null);
     });
   }
   // the line of spider mode: from the palm to the tree

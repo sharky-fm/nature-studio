@@ -4,12 +4,34 @@
 import { ctx } from '../ctx.js';
 import { ICONS as I } from '../icons.js';
 import { OBSTACLES, TYPES } from '../scene-format.js';
+import { STARTERS } from '../treehouse/starters.js';
+import {
+  FEATURED_PLANT_IDS,
+  PLANT_BRUSH_LIST,
+  PLANT_LIST,
+  PLANT_SPECIES,
+  parsePlantArm,
+} from '../world/flora/catalog.js';
 import { esc } from '../util.js';
 import { onFrame, ORDER } from '../loop.js';
 import { canRedo, canUndo, designForMe, redo, undo } from '../design/edits.js';
 import { makeCourseNow } from '../design/parkour-edit.js';
-import { arm, disarm, short } from './palette.js';
-import { $ } from './dom.js';
+import { randomizePlantSeed } from '../design/plants-edit.js';
+import {
+  BRUSH_ICON,
+  PLANT_UI_ICONS,
+  arm,
+  disarm,
+  isPlantDrawerOpen,
+  openPlantDrawer,
+  short,
+  syncPlantDrawer,
+  togglePlantDrawer,
+} from './palette.js';
+import { refreshPlantHover } from './pick-hover.js';
+import { isBuildDrawerOpen, toggleBuildDrawer, trayThumb } from './build-drawer.js';
+import { FEATURED, KINDS } from '../konstrukt/menu.js';
+import { $, toast } from './dom.js';
 import { cancelAll } from './keys.js';
 import { fillRanges, lookAround } from './panels/views.js';
 import { touchDevice } from '../render/quality.js';
@@ -85,17 +107,46 @@ function namePlace() {
 }
 
 // ---------------------------------------------------------------- the row of pieces
+const PLANT_DOCK_ITEMS = [
+  [
+    '#pPlantsAll',
+    PLANT_UI_ICONS.catalog,
+    `All (${PLANT_LIST.length})`,
+    `Browse all ${PLANT_LIST.length} native trees, shrubs, ferns, wildflowers & 4 biome brushes`,
+  ],
+  ...PLANT_BRUSH_LIST.map((br) => [
+    'plant:brush:' + br.id,
+    BRUSH_ICON[br.id] || I.plantTree,
+    br.short,
+    `${br.name} Brush: ${br.desc}`,
+  ]),
+  ...FEATURED_PLANT_IDS.map((id) => PLANT_SPECIES[id])
+    .filter(Boolean)
+    .map((sp) => ['plant:' + sp.id, I[sp.icon] || I.plantTree, sp.short, `${sp.name} (${sp.latin}): ${sp.desc}`]),
+];
+
 const GROUPS = [
   [
     'struct',
     'Structures',
-    ['platform', 'deck', 'net', 'hammock', 'swing', 'bridge', 'portaledge', 'cabin'].map((k) => [
-      k,
-      I[k],
-      short[k],
-      TYPES[k].title,
-    ]),
+    [
+      'platform',
+      'deck',
+      'net',
+      'hammock',
+      'swing',
+      'bridge',
+      'portaledge',
+      'cabin',
+      'ladder',
+      'stair',
+      'slide',
+      'pole',
+      'zipline',
+      'tarzan',
+    ].map((k) => [k, I[k], short[k], TYPES[k].title]),
   ],
+  ['house', 'Treehouses', Object.entries(STARTERS).map(([k, S]) => ['starter:' + k, I[k], S.short, S.title])], // whole ones to start from
   ['obs', 'Obstacles', Object.entries(OBSTACLES).map(([k, T]) => ['obs:' + k, I[k], T.short, T.title])],
   [
     'course',
@@ -107,9 +158,32 @@ const GROUPS = [
       ['', I.autoCourse, 'Auto', 'Make a course through what is here'],
     ],
   ],
+  ['plants', 'Plants', PLANT_DOCK_ITEMS],
+  [
+    'build',
+    'Build',
+    [
+      [
+        '#pBuildAll',
+        I.platform,
+        `All (${KINDS.length})`,
+        `Every structure KonstruktJS builds (${KINDS.length}): play, paths and steps, walls, fences, bridges, water, garden, roofs, roads`,
+      ],
+      ...FEATURED.map(([k, words]) => ['kon:' + k + ':original', trayThumb(k), words, words]), // KonstruktJS (js/ui/build-drawer.js)
+    ],
+  ],
 ];
-const piece = ([type, icon, words, title]) =>
-  `<button class="pal-btn" ${type ? `data-t="${type}"` : 'id="pCourse"'} title="${esc(title)}" aria-pressed="false">${icon}<span>${words}</span></button>`;
+const piece = ([type, icon, words, title]) => {
+  const attr =
+    type === '#pPlantsAll'
+      ? 'id="pPlantsAll"'
+      : type === '#pBuildAll'
+        ? 'id="pBuildAll"'
+        : type
+          ? `data-t="${type}"`
+          : 'id="pCourse"';
+  return `<button class="pal-btn" ${attr} title="${esc(title)}" aria-pressed="false">${icon}<span>${esc(words)}</span></button>`;
+};
 function buildTray() {
   const box = $('palette');
   box.setAttribute('role', 'toolbar');
@@ -117,6 +191,8 @@ function buildTray() {
   box.innerHTML = `<div class="pal-cats">${GROUPS.map(([k, words]) => `<button data-cat="${k}">${words}</button>`).join('')}</div>
     <div class="pal-row"><button class="pal-btn" id="pDesign" title="Let the studio design something for the chosen tree, or for the best one">${I.sparkle}<span>Design it</span></button><div class="pal-items">${GROUPS.map(([k, words, list]) => `<div class="pal-group" data-group="${k}" aria-label="${words}">${list.map(piece).join('')}</div>`).join('')}</div></div>`;
   for (const b of box.querySelectorAll('[data-t]')) b.onclick = () => arm(b.dataset.t);
+  if ($('pPlantsAll')) $('pPlantsAll').onclick = () => togglePlantDrawer();
+  if ($('pBuildAll')) $('pBuildAll').onclick = () => toggleBuildDrawer();
   $('pDesign').onclick = () => {
     disarm();
     designForMe();
@@ -134,6 +210,8 @@ function buildTray() {
     b.onclick = () => {
       ctx.palCat = b.dataset.cat;
       row.scrollTo({ left: Math.max(0, group(ctx.palCat).offsetLeft - row.offsetLeft - 8), behavior: 'smooth' });
+      if (ctx.palCat === 'plants') openPlantDrawer();
+      if (ctx.palCat === 'build' && !isBuildDrawerOpen()) toggleBuildDrawer();
       drawTray();
     };
   const ends = () => {
@@ -147,7 +225,7 @@ function buildTray() {
       const x = row.scrollLeft + row.offsetLeft + 60,
         at =
           row.scrollLeft + row.clientWidth >= row.scrollWidth - 4
-            ? 'course'
+            ? GROUPS.at(-1)[0]
             : GROUPS.map(([k]) => k)
                 .filter((k) => group(k).offsetLeft <= x)
                 .pop();
@@ -181,16 +259,34 @@ export function drawTray() {
     b.classList.toggle('armed', on);
     b.setAttribute('aria-pressed', on);
   }
+  const allBtn = $('pPlantsAll');
+  if (allBtn) {
+    const open = isPlantDrawerOpen();
+    allBtn.classList.toggle('armed', open);
+    allBtn.setAttribute('aria-pressed', open);
+  }
+  const buildBtn = $('pBuildAll');
+  if (buildBtn) {
+    buildBtn.classList.toggle('armed', isBuildDrawerOpen());
+    buildBtn.setAttribute('aria-pressed', isBuildDrawerOpen());
+  }
   const at = !ctx.armed
     ? ctx.palCat
     : ctx.armed.startsWith('obs:')
       ? 'obs'
       : ctx.armed.startsWith('course:')
         ? 'course'
-        : 'struct'; // the heading of what is being placed
+        : ctx.armed.startsWith('plant:')
+          ? 'plants'
+          : ctx.armed.startsWith('starter:')
+            ? 'house'
+            : ctx.armed.startsWith('kon:')
+              ? 'build'
+              : 'struct'; // the heading of what is being placed
   for (const b of box.querySelectorAll('[data-cat]')) b.classList.toggle('on', b.dataset.cat === at);
   $('pUndo').disabled = !canUndo();
   $('pRedo').disabled = !canRedo();
+  syncPlantDrawer();
 }
 
 // ---------------------------------------------------------------- the card
@@ -210,14 +306,19 @@ export function panelDrawn(body) {
   fillRanges(body);
   forFingers(body);
   const now =
-    ctx.tab + (ctx.tab === 'tree' ? ctx.sel.trees.join() : ctx.tab === 'item' ? ctx.sel.comp || ctx.sel.obs : '');
+    ctx.tab +
+    (ctx.tab === 'tree'
+      ? ctx.sel.trees.join()
+      : ctx.tab === 'item'
+        ? ctx.sel.comp || ctx.sel.obs || ctx.sel.plant
+        : '');
   if (now !== shownTab) {
     shownTab = now;
     body.scrollTop = 0;
   }
   $('tabs')
     .querySelector('[data-tab=item]')
-    .classList.toggle('faint', !(ctx.sel.comp || ctx.sel.obs || ctx.sel.course));
+    .classList.toggle('faint', !(ctx.sel.comp || ctx.sel.obs || ctx.sel.course || ctx.sel.plant));
 }
 export const foldIcon = (folded) => (folded === sheetLayout() ? I.up : I.down);
 
@@ -232,8 +333,9 @@ function makeRoom(dt) {
     H = innerHeight,
     away = ctx.mode !== 'design' || document.body.classList.contains('clean');
   if (!dir || dir.key !== `${W}x${H}${document.body.className}`) {
-    const r = $('panel').getBoundingClientRect(),
-      open = !away && !document.body.classList.contains('pmin');
+    const workshop = document.body.classList.contains('tree-work'),
+      r = $(workshop ? 'thPane' : 'panel').getBoundingClientRect(),
+      open = !away && (workshop || !document.body.classList.contains('pmin'));
     dir = {
       key: `${W}x${H}${document.body.className}`,
       x: open && !sheetLayout() ? (W - r.left) / 2 : 0,
@@ -294,6 +396,19 @@ export function drawHint(text) {
     t = tidy(text)
       .replace(' · R rotates', '')
       .replace(', R rotates', touch ? '' : '. R turns it');
-  e.innerHTML = `<span>${esc(t)}</span><button>${touch ? 'Cancel' : 'Esc'}</button>`;
-  e.lastChild.onclick = cancelAll;
+  const plantArm = parsePlantArm(ctx.armed);
+  const randHtml =
+    plantArm?.kind === 'species'
+      ? `<button id="hintRand" title="Generate a new random branching shape (X)">Randomize${touch ? '' : ' (X)'}</button>`
+      : '';
+  e.innerHTML = `<span>${esc(t)}</span>${randHtml}<button id="hintEsc">${touch ? 'Cancel' : 'Esc'}</button>`;
+  if ($('hintRand')) {
+    $('hintRand').onclick = () => {
+      randomizePlantSeed();
+      refreshPlantHover();
+      syncPlantDrawer();
+      toast(`New ${plantArm.spec.name} shape`, 950);
+    };
+  }
+  $('hintEsc').onclick = cancelAll;
 }

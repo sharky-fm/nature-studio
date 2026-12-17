@@ -4,7 +4,7 @@
 //   const T = createTufts(skin, tier);   group.add(T.mesh);   T.update(camera position);   T.setTier(tier)
 import * as THREE from 'three';
 import { newHit } from '../../move/skin.js';
-import { addShaderHook, injectAfter } from '../../render/hooks.js';
+import { patchShader, addShaderHook, injectAfter } from '../../render/hooks.js';
 import { defineMaterial, newMat } from '../../render/materials.js';
 import { FLOOR, WIND_GLSL, uniforms } from '../../render/look-materials.js';
 import { setShadows } from '../../render/shadows.js';
@@ -91,13 +91,14 @@ export function grassMaterial() {
       sh,
       'fragment',
       'lights_physical_fragment',
-      'material.specularColor *= 0.5; material.specularF90 = 0.2;',
+      'material.specularColor *= 0.5; material.specularColorBlended = material.specularColor; material.specularF90 = 0.2;',
     );
     const look = 'nsLook( cameraPosition - vViewPosition * mat3( viewMatrix ) );',
       chunk = THREE.ShaderChunk.lights_fragment_begin; // the rock's own sun, as in rock.js
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', () =>
-      chunk.replace(look, `${look}\n nsShadeHere = smoothstep( 0.0, 0.5, vLit.y ); nsOpen = 1.0;`),
-    );
+    sh.fragmentShader = patchShader(sh.fragmentShader, [
+      '#include <lights_fragment_begin>',
+      patchShader(chunk, [look, `${look}\n nsShadeHere = smoothstep( 0.0, 0.5, vLit.y ); nsOpen = 1.0;`]),
+    ]);
     injectAfter(
       sh,
       'fragment',

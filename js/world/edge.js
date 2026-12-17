@@ -9,7 +9,8 @@ import * as THREE from 'three';
 import { ctx } from '../ctx.js';
 import { defineMaterial, newMat } from '../render/materials.js';
 import { setShadows } from '../render/shadows.js';
-import { addShaderHook, injectAfter } from '../render/hooks.js';
+import { quality } from '../render/quality.js';
+import { patchShader, addShaderHook, injectAfter } from '../render/hooks.js';
 import { ARCHETYPES, archetypeIndex, rng } from './forest/archetypes.js';
 import { U, treeTable, farMaterial } from './forest/shader.js';
 
@@ -220,13 +221,16 @@ const WOODED = /* glsl */ `
     vec3 roof = mix( vec3( 0.105, 0.088, 0.072 ), mix( vec3( 0.030, 0.056, 0.016 ), vec3( 0.052, 0.078, 0.022 ), far ), uLeafOn ) * mix( 1.0, 0.55 + 0.9 * tops, fine );
     return mix( c, roof, smoothstep( 260.0, 360.0, vOut ) );
   }`;
-const woodedHook = (sh) => {
+const woodedHook = (own) => (sh) => {
   sh.uniforms.uLeafOn = U.uLeafOn;
   injectAfter(sh, 'vertex', 'common', 'attribute float aOut; varying vec3 vEdge, vEdgeN; varying float vOut;');
   injectAfter(sh, 'vertex', 'begin_vertex', 'vEdge = position; vEdgeN = normal; vOut = aOut;');
   injectAfter(sh, 'fragment', 'common', WOODED);
   injectAfter(sh, 'fragment', 'color_fragment', 'diffuseColor.rgb = wooded( diffuseColor.rgb );');
-  sh.fragmentShader = sh.fragmentShader.replace('gN = vec3( 0.0, 1.0, 0.0 );', 'gN = normalize( vEdgeN );'); // js/world/ground-look.js has no normals of its own out here
+  // Only the inner rings use ground-look's map normals. The plain roof
+  // already gets the mesh normal from MeshStandardMaterial.
+  if (own)
+    sh.fragmentShader = patchShader(sh.fragmentShader, ['gN = vec3( 0.0, 1.0, 0.0 );', 'gN = normalize( vEdgeN );']);
 };
 
 export function createEdge(forest, B, land) {
@@ -356,8 +360,10 @@ export function createEdge(forest, B, land) {
   geo.addGroup(0, cut, 0);
   geo.addGroup(cut, idx.length - cut, 1);
   // up to OWN the site's own ground, which has turned into the roof of the forest by then; from there on that roof alone
-  const plain = addShaderHook(newMat('edgeGround', { defines: { NS_MATTE: '' } }), 'edge-roof-v1', woodedHook),
-    same = ctx.site.maps?.material ? addShaderHook(ctx.site.maps.material(null), 'edge-own-v1', woodedHook) : null;
+  const plain = addShaderHook(newMat('edgeGround', { defines: { NS_MATTE: '' } }), 'edge-roof-v1', woodedHook(false)),
+    same = ctx.site.maps?.material
+      ? addShaderHook(ctx.site.maps.material(null), 'edge-own-v1', woodedHook(true))
+      : null;
   const ground = new THREE.Mesh(geo, [same ?? shown?.userData.plainMat ?? plain, plain]);
   ground.name = 'edge ground';
   ground.raycast = () => {};
@@ -375,7 +381,9 @@ export function createEdge(forest, B, land) {
   const follow = () => {
     const p = ctx.camera.position,
       up = smooth(22, 60, p.y - land.height(p.x, p.z));
-    for (const f of far) f.g.instanceCount = Math.round(mix(f.few, f.all, up));
+    const reach = quality.get('edgeReach'); // the rows drawn from the ground: LOW_END, fewer in a headset
+    for (const f of far)
+      f.g.instanceCount = Math.round(mix(reach < LOW_END ? f.rows.filter((d) => d < reach).length : f.few, f.all, up));
     const t = ctx.terrainMesh;
     if (!t) return;
     const isPhoto = t.material === t.userData.imgMat;
@@ -411,7 +419,7 @@ export function createEdge(forest, B, land) {
     g.boundingSphere = s.getBoundingSphere(new THREE.Sphere());
     const rows = [];
     for (const t of list) rows.push(Math.max(B.x0 - t.x, t.x - B.x1, B.z0 - t.z, t.z - B.z1));
-    far.push({ g, all: list.length, few: rows.filter((d) => d < LOW_END).length });
+    far.push({ g, all: list.length, few: rows.filter((d) => d < LOW_END).length, rows });
     const mesh = new THREE.Mesh(g, m);
     mesh.name = 'edge trees';
     mesh.raycast = () => {};

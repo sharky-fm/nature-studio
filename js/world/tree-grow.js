@@ -9,7 +9,7 @@
 // model: { H, cb, cw, dbh, trunkTop, limbs: [{ pts, rad, basePos, fromScan }], ... } as TH.makeTreeModel gives it; limbs may
 // be empty. Coordinates are the tree's own: the foot at 0, 0, 0, Y up. Every part is a BufferGeometry with the
 // attributes that the roles 'bark' and 'leaf' read (js/render/look-materials.js), the same set for every tree.
-import * as THREE from '../../vendor/three.module.min.js'; // by its path: a worker has no import map. The page's 'three' is this very file
+import * as THREE from '../../vendor/three.module.js'; // by its path: a worker has no import map. The page's 'three' is this very file
 import { sprayCard, clumpCard, CARD_INDEX, CLUMP_INDEX, tileUv } from './forest/spray.js';
 
 // the trunk's radius at a height: the sum of js/th-model.js trunkRadius (that file needs the import map; tests/tree-grow.test.mjs compares the two)

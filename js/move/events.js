@@ -15,13 +15,13 @@
 //   slide     on true | false;  while it lasts also { on: 'go', speed } at random moments (the spray)
 //   crouch    on true | false (crawling)
 //   roll      speed, T
-//   kick      from 'trunk' | 'rock' | 'climb' | 'limb', dir {x, z}
+//   kick      from 'trunk' | 'rock' | 'wall' | 'climb' | 'limb', dir {x, z}, flip (a wall flip)
 //   gibbon    what 'catch' | 'release' | 'miss' | 'leap' | 'land' | 'call', hand 'l' | 'r', limb (its id or null), speed     (js/move/gibbon.js)
 //   squirrel  what 'leap' | 'land' | 'slip' | 'acorn' | 'chatter' | 'step', limb, speed     (js/move/squirrel.js)
-//   move      m (the name in MOVE_NAMES), pts, chain          a move was scored
+//   move      m (the family in MOVE_NAMES), style (which kind of it: js/move/combo.js STYLE_NAMES, or null), pts, chain   a move was scored
 //   hold, tire, breath, zip   on rock: a hand or foot takes hold { limb, kind, hold, at }, his arms give out { on }, he breathes { hard }, a line pulls him to an edge { at } (js/move/climb-skin.js)
 //   hint      key 'vault' | 'pullup' | 'rope' | 'nothing', gap   something the person may want to know
-// surface: 'ground' | 'wood' | 'net' | 'rope' | 'log' | 'stump' | 'rock'
+// surface: 'ground' | 'wood' | 'net' | 'rope' | 'log' | 'stump' | 'rock' | 'block' (a stone wall)
 export class Events {
   constructor() {
     this.list = [];
@@ -45,7 +45,7 @@ export class Events {
 
 export function surfaceOf(surf) {
   if (!surf) return 'ground';
-  if (surf.kind === 'floor') return 'wood';
+  if (surf.kind === 'floor' || surf.kind === 'ramp' || surf.kind === 'helix') return 'wood'; // stairs and slides too
   if (surf.kind === 'span') return surf.net ? 'net' : 'rope';
   return surf.c.kind === 'boulder' ? 'rock' : surf.c.kind;
 }

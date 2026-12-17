@@ -9,7 +9,7 @@
 //   v [x, z] the wish in the world (length 0..1)   m its size   s [right, forward] the stick   r run   c crouch   p pump
 //   l the view's yaw in first person, or null      n a real stick (the push alone says how fast)   w the swing button, k on in spider mode, e [yaw, up] where he looks when Swing is pressed   b rollerblades on
 //   d the last press in breakdance mode ('n:move:flags', js/move/break.js)
-//   t taps in the row's FIRST tick: 'j' jump, 'u' jump let go, 'a' action, 'c' crouch
+//   t taps in the row's FIRST tick: 'j' jump, 'u' jump let go, 'a' action, 'c' crouch, '1'..'9' a trick, '0' back to the plain slide, 'g' skydive (js/move/tricks.js), 'x' the wingsuit (js/move/wingsuit.js), '+' '-' the wind (js/move/tunnel.js)
 // dials?: where the sliders stood, when the profile is 'dials' (js/move/tuning.js profileOf)
 // The wish is kept in the world, not as keys, so a tape needs no camera.
 import * as THREE from 'three';
@@ -33,7 +33,15 @@ export const pack = (w) => ({
   e: w.tilt == null ? null : [w.view, w.tilt],
   b: +!!w.blade,
   d: w.dance || '',
-  t: (w.jump ? 'j' : '') + (w.jumpEnd ? 'u' : '') + (w.action ? 'a' : '') + (w.crouchTap ? 'c' : ''),
+  t:
+    (w.jump ? 'j' : '') +
+    (w.jumpEnd ? 'u' : '') +
+    (w.action ? 'a' : '') +
+    (w.crouchTap ? 'c' : '') +
+    (w.trick ? w.trick % 10 : '') +
+    (w.skydive ? 'g' : '') +
+    (w.suit ? 'x' : '') +
+    (w.wind ? (w.wind > 0 ? '+' : '-') : ''),
 });
 export const unpack = (k, taps = '') => ({
   v: new THREE.Vector3(k.v[0], 0, k.v[1]),
@@ -55,6 +63,10 @@ export const unpack = (k, taps = '') => ({
   jumpEnd: taps.includes('u'),
   action: taps.includes('a'),
   crouchTap: taps.includes('c'),
+  trick: /\d/.test(taps) ? +/\d/.exec(taps)[0] || 10 : 0,
+  skydive: taps.includes('g'),
+  suit: taps.includes('x'),
+  wind: taps.includes('+') ? 1 : taps.includes('-') ? -1 : 0,
 });
 const same = (a, b) => (Array.isArray(a) && Array.isArray(b) ? a[0] === b[0] && a[1] === b[1] : a === b);
 
@@ -95,6 +107,10 @@ export function intent({
   jumpEnd = false,
   action = false,
   crouchTap = false,
+  trick = 0,
+  skydive = false,
+  suit = false,
+  wind = 0,
   analog = false,
   web = false,
   spider = false,
@@ -123,6 +139,10 @@ export function intent({
     jumpEnd,
     action,
     crouchTap,
+    trick,
+    skydive,
+    suit,
+    wind,
   };
 }
 
@@ -230,7 +250,8 @@ export function saveState(R) {
     if (v.kind === 'obs' && v.c) return { obs: v.c.id };
     if (v.o && v.surf) return { col: v.id };
     if (v.rec && v.A) return { trunk: v.rec.id };
-    if (v.kind === 'floor' || v.kind === 'span') return { surf: W.surfs.indexOf(v) };
+    if (v.kind === 'floor' || v.kind === 'span' || v.kind === 'ramp' || v.kind === 'helix')
+      return { surf: W.surfs.indexOf(v) };
     if (v.project && v.solid) return { rock: W.skins.indexOf(v) }; // what he stands on or climbs: which rock, never the rock itself (a hundred megabytes a second)
     return {
       o: Object.fromEntries(

@@ -4,6 +4,7 @@
 // What of it is in the way (walls, rails, undersides) is in js/move/blockers.js.
 import * as THREE from 'three';
 import * as TH from '../th-model.js';
+import { wayHeight } from '../treehouse/ways.js';
 
 export const FLOOR_TOP = 0.025; // m: the planks' upper side above the deck's own height (draw.js: userData.walk.top)
 const UP = new THREE.Vector3(0, 1, 0);
@@ -19,6 +20,7 @@ function floor(compId, center, yaw, w, l) {
 // one component and its evaluation → its surfaces (as js/move/world.js wants them)
 export function walkables(c, ev) {
   if (!ev || ev.error || ev.o.nofit) return [];
+  if (ev.way) return ev.way.surfs; // stairs and slides (js/treehouse/ways.js): ramps and the turns of a spiral
   const { o, A, B } = ev,
     p = c.params,
     root = A.root.position;
@@ -29,8 +31,12 @@ export function walkables(c, ev) {
     const dx = two ? B.root.position.x - root.x : 0,
       dz = two ? B.root.position.z - root.z : 0,
       az = Math.atan2(dx, dz); // not A.spec.partner: a later item on the same tree may have changed that
-    if (c.type === 'deck') return [{ ...floor(c.id, center, az, p.w, Math.hypot(dx, dz) + 1.2), deck: true }];
-    return [floor(c.id, center, two ? az + Math.PI / 2 : (p.rotDeg * Math.PI) / 180, p.w, p.l)];
+    const rails = railStyles(p);
+    if (c.type === 'deck')
+      return [{ ...floor(c.id, center, az, p.w, Math.hypot(dx, dz) + 1.2), deck: true, ...(rails && { rails }) }];
+    const f = floor(c.id, center, two ? az + Math.PI / 2 : (p.rotDeg * Math.PI) / 180, p.w, p.l);
+    if (rails) f.rails = rails;
+    return [f];
   }
   if (c.type === 'bridge' || c.type === 'net') {
     const [P1, P2] = o.attach.map(attachPos),
@@ -46,7 +52,7 @@ export function walkables(c, ev) {
         P1,
         P2,
         sag: (p.sagPct / 100) * P1.distanceTo(P2),
-        half: net ? p.width / 2 : 0.42,
+        half: net ? p.width / 2 : SPAN_HALF[p.style] || 0.42,
         net,
         along,
         side: new THREE.Vector3(-along.z, 0, along.x),
@@ -57,9 +63,20 @@ export function walkables(c, ev) {
   return [];
 }
 
+// how wide what one walks on is, either side of the line, by the kind of bridge (js/scene-format.js BRIDGES)
+export const SPAN_HALF = { planks: 0.42, beam: 0.16, wire: 0.07 };
+// The rail of each edge of a floor, in the order of js/move/blockers.js railRuns (z-, x+, z+, x-), or null when all are as before
+export function railStyles(p) {
+  if (!p.rail && !p.railFront && !p.railRight && !p.railBack && !p.railLeft) return null;
+  const all = p.rail || 'wood',
+    one = (k) => (p[k] && p[k] !== 'same' ? p[k] : all);
+  return [one('railBack'), one('railRight'), one('railFront'), one('railLeft')];
+}
+
 // height of a floor or span at (x, z), or null beside it
 const AT = new THREE.Vector3();
 export function heightOn(s, x, z) {
+  if (s.kind === 'ramp' || s.kind === 'helix') return wayHeight(s, x, z);
   if (s.kind === 'floor') {
     const v = AT.set(x, s.y, z).applyMatrix4(s.inv);
     return Math.abs(v.x) <= s.w / 2 + 0.05 && Math.abs(v.z) <= s.l / 2 + 0.05 ? s.y : null;

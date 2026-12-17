@@ -59,6 +59,146 @@
   "mirrored": false,
   "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
  },
+ "handkicks": {
+  "source": "cmu:85_05",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   3.3,
+   10.4
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "helicopter": {
+  "source": "cmu:85_08",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   5.6,
+   8.4
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "drill": {
+  "source": "cmu:90_28",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   2.3,
+   6.4
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "twists": {
+  "source": "cmu:85_15",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   2.6,
+   9.4
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "backflip": {
+  "source": "cmu:87_04",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   0.55,
+   1.8
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "roundoff": {
+  "source": "cmu:88_05",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   0.05,
+   1.25
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "cartwheel": {
+  "source": "cmu:88_07",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   0.05,
+   1.3
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "onecart": {
+  "source": "cmu:89_03",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   0.1,
+   2.1
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "sideflip": {
+  "source": "cmu:90_08",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   1.2,
+   2.8
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "butterfly": {
+  "source": "cmu:88_06",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   0.05,
+   1.9
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "tornado": {
+  "source": "cmu:87_01",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   1.0,
+   3.4
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "jumpkick": {
+  "source": "cmu:90_05",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   1.1,
+   3.2
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "kickflip": {
+  "source": "cmu:85_06",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   5.0,
+   7.0
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
+ "twistflip": {
+  "source": "cmu:85_01",
+  "licence": "CMU Graphics Lab Motion Capture Database, fitted to a CC0 rig by RancidMilk: free",
+  "cut": [
+   3.7,
+   6.4
+  ],
+  "mirrored": false,
+  "changed": "hands and feet planted, arms and legs solved to them, floor cleared"
+ },
  "windmill": {
   "source": "made by hand (tools/anim/break_hand.py)",
   "licence": "made by hand for this app",

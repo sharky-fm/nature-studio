@@ -14,7 +14,7 @@ export const RUN = {
   brake: 30,
   turn: [17, 44], // m/s2; rad/s on the spot, and m/s2 to the side when he runs
   tap: 0.14 * TIME, // longer than 0.14 s of the player's time is holding Jump
-  home: [16, 25], // m from his tree: from here he turns round by himself, beyond this he does not go
+  home: [16, 25], // m from his tree: from here he turns round by himself, beyond this he does not go (where the forest's trees are in his wood: squirrel-place.js PATCH)
   swim: 0.85, // m/s in the water, half of him in it
   climb: 4.6, // m up a trunk of the forest
   fall: 6.2,

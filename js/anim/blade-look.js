@@ -83,7 +83,10 @@ class Skates {
   }
 }
 export function dress(sink, P) {
-  const on = P.key === 'blade';
+  const b = P.b,
+    on =
+      P.key === 'blade' ||
+      ((P.key === 'bdslide' || P.key === 'skydive' || P.key === 'chute') && !!(b?.skate || b?.trick?.skates)); // they stay on while he slides on his back, falls or hangs
   if (!sink.own.size || (!on && !sink.skates)) return; // a see-through ghost keeps his shoes
   if (sink.skates?.root !== sink.root) sink.skates = new Skates(sink, P.rig);
   sink.skates.show(on, P.blade?.f); // another person was chosen: a new body, and new skates for it

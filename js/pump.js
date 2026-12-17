@@ -7,12 +7,13 @@
 export const ASSIST = { k: 0.22, window: 0.3 }; // push = k·g (m/s²) while |rope angle| < window rad
 
 // Call after each sim.step(dt, true). Adds Δv to the rider's body particles.
-export function pumpAssist(sim, dt, g) {
+// k: the push in g, ASSIST.k unless the swing says otherwise (the circus's giant swing: a standing pump, harder)
+export function pumpAssist(sim, dt, g, k = ASSIST.k) {
   if (sim.state !== 'swing') return 0;
   const th = sim.live.theta,
     om = sim.live.omega;
   if (Math.abs(th) > ASSIST.window || Math.abs(om) < 0.05) return 0;
-  const dv = ASSIST.k * g * dt * Math.sign(om);
+  const dv = (k ?? ASSIST.k) * g * dt * Math.sign(om);
   const tx = Math.cos(th) * dv,
     ty = Math.sin(th) * dv; // tangent of increasing angle
   for (const i of sim.B) {

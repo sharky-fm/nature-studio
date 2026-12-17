@@ -6,7 +6,7 @@
 // sum in JavaScript, for the colliders).
 import * as THREE from 'three';
 import { defineMaterial, newMat } from '../../render/materials.js';
-import { addShaderHook, injectAfter } from '../../render/hooks.js';
+import { patchShader, addShaderHook, injectAfter } from '../../render/hooks.js';
 import { ARCHETYPES } from './archetypes.js';
 
 // With alpha-to-coverage the alpha that is written chooses the samples; it must not stay in the picture, or the page shines through
@@ -301,7 +301,7 @@ export function leafMaterial(map, trees, twig = false) {
       sh,
       'fragment',
       'lights_physical_pars_fragment',
-      twig ? LEAF_LIGHT.replace('( back * 0.75 + glow * 0.7 )', '0.0') : LEAF_LIGHT,
+      twig ? patchShader(LEAF_LIGHT, ['( back * 0.75 + glow * 0.7 )', '0.0']) : LEAF_LIGHT,
     );
     injectAfter(
       sh,
@@ -464,7 +464,7 @@ export function farMaterial(atlas, trees) {
         /* glsl */ `
       uniform sampler2D uColorAtlas, uNormalAtlas; uniform vec3 uSunDir; uniform float uLeafOn;
       varying vec2 vQ; varying vec4 vF; varying vec3 vRight, vUpw, vToCam; varying vec2 vWarp;
-      vec3 gFarNormal; float gLeaf, gAlpha; varying vec2 vSize;
+      vec3 gFarNormal; float gLeaf, gAlpha, vTreeSun, gAo; varying vec2 vSize;
       float fH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float speck(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); float v = mix(mix(fH(i), fH(i + vec2(1, 0)), f.x), mix(fH(i + vec2(0, 1)), fH(i + 1.0), f.x), f.y); return smoothstep(0.1, 0.9, v); }`,
     );
@@ -492,17 +492,15 @@ export function farMaterial(atlas, trees) {
         diffuseColor.rgb *= mix(vec3(vTree.x), 1.5 * vTint * mix(0.62, 1.0, openness), gLeaf);
         vTreeSun = vTree.y * mix(1.0, mix(0.22, 1.0, smoothstep(-0.35, 0.8, dot(gFarNormal, uSunDir))) * mix(0.2, 1.0, openness) * 0.84, gLeaf); gAo = mix(0.75, mix(0.3, 1.0, openness), gLeaf); }`,
     );
-    sh.fragmentShader = sh.fragmentShader
-      .replace('vec3 gFarNormal; float gLeaf, gAlpha;', 'vec3 gFarNormal; float gLeaf, gAlpha, vTreeSun, gAo;')
-      .replace('l.color *= vTree.y;', 'l.color *= vTreeSun;');
-    sh.fragmentShader = sh.fragmentShader.replace(
+    sh.fragmentShader = patchShader(sh.fragmentShader, ['l.color *= vTree.y;', 'l.color *= vTreeSun;']);
+    sh.fragmentShader = patchShader(sh.fragmentShader, [
       'wrap = saturate( nl * 0.7 + 0.3 )',
       'wrap = mix( saturate( nl ), saturate( nl * 0.7 + 0.3 ), gLeaf )',
-    ); // bark has a dark side
-    sh.fragmentShader = sh.fragmentShader.replace(
+    ]); // bark has a dark side
+    sh.fragmentShader = patchShader(sh.fragmentShader, [
       '( back * 0.75 + glow * 0.7 )',
       '( back * 0.75 + glow * 0.7 ) * gLeaf',
-    );
+    ]);
     injectAfter(
       sh,
       'fragment',

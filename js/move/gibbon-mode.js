@@ -201,6 +201,7 @@ function place(m, p, yaw) {
   if (m.rules.gibbon) {
     b.gib = m.rules.gibbon.pub;
     m.rules.gibbon.reset();
+    if (p.limb !== undefined) m.rules.gibbon.place(p); // he begins up on a branch
   }
   m.look.yaw = yaw;
   m.pose(0, true);

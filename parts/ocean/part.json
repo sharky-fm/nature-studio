@@ -1,0 +1,22 @@
+{
+  "what": "The sea of directed-ocean in three.js: FFT waves from the wind on the GPU, the same waves on the CPU for what floats.",
+  "entries": [
+    "js/world/ocean/spectrum.js",
+    "js/world/ocean/surface.js",
+    "js/world/ocean/waves.js",
+    "js/world/ocean/look.js",
+    "js/world/ocean/foam.js"
+  ],
+  "assets": [],
+  "files": [
+    "js/world/ocean/foam.js",
+    "js/world/ocean/look.js",
+    "js/world/ocean/spectrum.js",
+    "js/world/ocean/surface.js",
+    "js/world/ocean/waves.js",
+    "parts/ocean/example.js",
+    "parts/ocean/host.js",
+    "vendor/three.core.js",
+    "vendor/three.module.js"
+  ]
+}

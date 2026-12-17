@@ -4,38 +4,7 @@ import { extras } from '../../audio.js';
 import { ctx } from '../../ctx.js';
 
 const HEARD = 34,
-  clamp = (x, a, b) => Math.max(a, Math.min(b, x)),
-  rnd = (a, b) => a + (b - a) * Math.random();
-// water over stones: a soft rush, and many small bubbles, each a short ring whose note rises a little
-export function chatter(ac, seconds = 5.3, perSecond = 34) {
-  const sr = ac.sampleRate,
-    n = Math.floor(seconds * sr),
-    b = ac.createBuffer(1, n, sr),
-    d = b.getChannelData(0);
-  let y = 0,
-    z = 0;
-  for (let i = 0; i < n; i++) {
-    const x = Math.random() * 2 - 1;
-    y += (x - y) * 0.22;
-    z += (y - z) * 0.03;
-    d[i] = (y - z) * 0.17 * (0.85 + 0.15 * Math.sin(((i / sr) * 6.2832 * 3) / seconds));
-  }
-  for (let k = 0; k < seconds * perSecond; k++) {
-    const f = 520 * 2 ** (Math.random() * 2.2),
-      T = rnd(0.012, 0.035),
-      v = 0.13 * Math.random() ** 2 + 0.01,
-      up = rnd(0.1, 0.6),
-      m = Math.floor(T * 4 * sr),
-      at = Math.floor(Math.random() * n);
-    let ph = 0;
-    for (let i = 0; i < m; i++) {
-      const t = i / sr;
-      ph += (6.2832 * f * (1 + (up * t) / (T * 4))) / sr;
-      d[(at + i) % n] += Math.sin(ph) * v * Math.exp(-t / T) * Math.min(1, i / 30);
-    }
-  }
-  return b;
-}
+  clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // the loudest places for a listener at (x, z): [{ x, y, z, v }]
 export function riffles(plan, x, z, most = 3) {
   const T = plan.stream,
@@ -83,7 +52,8 @@ function hear(I, camera, dt) {
   const list = plan ? riffles(plan, camera.position.x, camera.position.z) : [];
   if (!voices && !list.length) return;
   if (voices?.ac !== I.ac) {
-    const buffer = chatter(I.ac);
+    const buffer = I.buf.brook; // water over stones (tools/assets/brook.py)
+    if (!buffer) return;
     voices = {
       ac: I.ac,
       all: [0, 1, 2].map((k) => {
@@ -92,20 +62,20 @@ function hear(I, camera, dt) {
           p = I.ac.createPanner();
         s.buffer = buffer;
         s.loop = true;
-        s.playbackRate.value = [1, 0.88, 1.13][k];
+        s.playbackRate.value = [1, 0.93, 1.06][k];
         p.panningModel = 'equalpower';
         p.distanceModel = 'inverse';
         p.refDistance = 3;
         p.rolloffFactor = 1.1;
         s.connect(g).connect(p).connect(I.amb.gain);
-        s.start(0, k * 1.7);
+        s.start(0, k * 7.3); // three places of the same long loop, so that no two sound alike
         return { g, p };
       }),
     };
   }
   voices.all.forEach((v, k) => {
     const o = list[k];
-    v.g.gain.setTargetAtTime(o ? 0.42 * o.v * clamp(1 - o.d / HEARD, 0, 1) : 0, t, 0.5);
+    v.g.gain.setTargetAtTime(o ? 0.15 * o.v * clamp(1 - o.d / HEARD, 0, 1) : 0, t, 0.5);
     if (o) {
       v.p.positionX.setTargetAtTime(o.x, t, 0.3);
       v.p.positionY.setTargetAtTime(o.y, t, 0.3);

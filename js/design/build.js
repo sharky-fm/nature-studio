@@ -7,6 +7,7 @@
 // (userData.walk and .span), and a tap finds them. Every size that a score or a stored design depends on comes from the same
 // numbers here: the top of a deck, the line of a bridge, the sag of a net are where the plain parts have them.
 // The cabin's room is in js/design/build-room.js; js/design/build-clear.js knows what wood is in the way and where a bridge meets a floor.
+import { cabinSize, courseWidth } from '../treehouse/roost.js';
 import * as THREE from 'three';
 import { ctx } from '../ctx.js';
 import * as TH from '../th-model.js';
@@ -32,6 +33,9 @@ import {
 } from './build-clear.js';
 import { room } from './build-room.js';
 import { Shape, UP, V, clamp, curve, lerp, random, sagging, smooth } from './shapes.js';
+import { dressWay, railStyle } from '../treehouse/ways-look.js';
+import { dressBeam, dressTarzan, dressWire, dressZip } from '../treehouse/course-look.js';
+import { railStyles } from '../move/design-world.js';
 
 export const HEMP = [1, 1, 1],
   STRAP = [0.4, 0.46, 0.36],
@@ -118,13 +122,13 @@ function plate(R, c, d, w, h) {
 
 // ---------------------------------------------------------------- a floor
 // Boards run along z over the rectangle w x l; what comes through (way) is sawn out of them.
-function boards(T, w, l, way, { joists = [], old = 0.34, wide = 0.142 } = {}) {
+function boards(T, w, l, way, { joists = [], old = 0.34, wide = 0.142, count = Infinity, schedule, finishes } = {}) {
   const n = Math.max(3, Math.round(w / wide)),
     ws = Array.from({ length: n }, () => 0.88 + 0.24 * T.R()),
     sum = ws.reduce((a, b) => a + b, 0),
     at = (f, s) => (typeof f === 'function' ? f(s) : f);
   let x = -w / 2;
-  for (const q of ws) {
+  for (const [i, q] of ws.entries()) {
     const bw = (q / sum) * w,
       x0 = x + 0.0035,
       x1 = x + bw - 0.0035,
@@ -132,10 +136,26 @@ function boards(T, w, l, way, { joists = [], old = 0.34, wide = 0.142 } = {}) {
       e0 = -l / 2 + 0.007 * T.R(),
       e1 = l / 2 - 0.007 * T.R();
     x += bw;
-    T.vary(HEMP, 0.15);
+    if (i >= count) continue;
+    const tone = finishes?.[i];
+    const tint = { oak: [1.42, 0.83, 0.42], ash: [1.57, 1.52, 1.43], charcoal: [0.4, 0.46, 0.48] }[tone];
+    T.vary(tint || HEMP, 0.15);
     T.old = clamp(old + (T.R() - 0.5) * 0.34, 0, 0.9);
     sawn(way, { x0, x1, y0: y - THICK, y1: y, zs: e0, ze: e1 }, (b, cut) => {
       const { zs, ze } = b;
+      if (schedule) {
+        const profile = Array.from({ length: 9 }, (_, j) => {
+          const x = lerp(b.x0, b.x1, j / 8);
+          return [x, at(zs, x), at(ze, x)].map((v) => +v.toFixed(4));
+        });
+        schedule.push({
+          row: i + 1,
+          finish: tone || 'natural',
+          piece: 1 + schedule.filter((p) => p.row === i + 1).length,
+          cut,
+          profile,
+        });
+      }
       T.board({ ...b, y0: y - THICK, y1: y, steps: cut ? 8 : 1 });
       for (const j of joists)
         for (const s of [0.24, 0.76]) {
@@ -187,7 +207,8 @@ function rim(T, w, l, way, y, h) {
 // Posts of peeled poles with a rail on top, the rail tied on with rope; between them a net ('net') or four ropes ('rope').
 // It is open where a bridge comes in (land), where a limb or a trunk goes through it, and where Move mode walks on or steps off:
 // met = the runs of js/move/blockers.js railOf, [x0, z0, x1, z1] on the floor's edge.
-function railing(T, R, w, l, fill, land, way, met, { inset = 0.07 } = {}) {
+// styles: a style of js/scene-format.js RAILS for each side (z-, x+, z+, x-), or null: all as before (ways-look.js draws the others)
+function railing(T, R, w, l, fill, land, way, met, { inset = 0.07, styles = null } = {}) {
   const X = w / 2 - inset,
     Z = l / 2 - inset,
     corners = [V(-X, 0, -Z), V(X, 0, -Z), V(X, 0, Z), V(-X, 0, Z)],
@@ -251,6 +272,13 @@ function railing(T, R, w, l, fill, land, way, met, { inset = 0.07 } = {}) {
       Y = (q, y) => q.clone().setY(y),
       rail = H + (s % 2) * 0.034,
       next = sides[(s + 1) % 4].runs[0]?.[0] === 0;
+    const style = styles?.[s] || 'wood';
+    if (style === 'none') continue;
+    if (style !== 'wood') {
+      for (const [u0, u1] of runs)
+        railStyle(T, R, style, c.clone().addScaledVector(d, u0), c.clone().addScaledVector(d, u1), H);
+      continue;
+    }
     for (const [u0, u1] of runs) {
       const a = c.clone().addScaledVector(d, u0),
         b = c.clone().addScaledVector(d, u1),
@@ -394,14 +422,31 @@ const DRESS = {
   hammock,
   portaledge,
   swing: swingTop,
+  zipline: dressZip,
+  tarzan: dressTarzan,
+  ladder: dressWay,
+  stair: dressWay,
+  slide: dressWay,
+  pole: dressWay,
 };
 export function dress(k) {
   const T = new Shape(seedOf(k.c.id + k.c.type)),
     R = new Shape(seedOf(k.c.id) + 5),
     C = new Shape(3),
     panes = [],
-    parts = [];
-  DRESS[k.c.type]({ ...k, T, R, C, panes, recA: k.ev.recs?.[0], recB: k.ev.recs?.[1] });
+    parts = [],
+    extra = [];
+  DRESS[k.c.type]({
+    ...k,
+    T,
+    R,
+    C,
+    panes,
+    extra,
+    ground: ctx.site.groundAtWorld,
+    recA: k.ev.recs?.[0],
+    recB: k.ev.recs?.[1],
+  });
   for (const [s, role] of [
     [T, 'timber'],
     [R, 'cord'],
@@ -430,7 +475,7 @@ export function dress(k) {
     m.userData.look = true;
     parts.push(m);
   }
-  return parts;
+  return parts.concat(extra); // extra: what js/treehouse/ways-look.js made with KonstruktJS
 }
 
 // A floor round one trunk (or a cabin between two), on bolts or on ropes
@@ -469,7 +514,18 @@ function floorOnTree(k) {
       yb = under - 0.13,
       hb = 0.19,
       y0 = yb - hb;
-    boards(T, w, l, way, { joists: js });
+    const inspect = p.timber && ctx.roostPreview?.id === c.id ? ctx.roostPreview : null;
+    if (p.timber) {
+      k.ev.schedule = [];
+      k.ev.cutaway = !!inspect;
+    }
+    boards(T, w, l, way, {
+      joists: js,
+      wide: courseWidth(p.pitch),
+      count: inspect?.count,
+      schedule: k.ev.schedule,
+      finishes: c.finishes,
+    });
     joistsAcross(T, js, w - 0.07, way, under, 0.13);
     rim(T, w, l, way, under - 0.075, 0.16);
     for (const s of [-1, 1]) {
@@ -494,8 +550,10 @@ function floorOnTree(k) {
     land = landings(c, F);
   F.cabin = cabin;
   if (cabin) {
-    const W = Math.min(2.4, p.w - 0.4) / 2 + 0.45,
-      L = Math.min(3, p.l - 0.4) / 2 + 0.45;
+    const size = cabinSize(p.w, p.l, p.timber),
+      W = size.W / 2 + 0.45,
+      L = size.L / 2 + 0.45;
+    if (k.ev.cutaway && ctx.roostPreview?.count != null) return;
     room(
       k,
       F.frame,
@@ -505,7 +563,19 @@ function floorOnTree(k) {
     );
     T.frame.copy(F.frame);
     R.frame.copy(F.frame);
-  } else railing(T, R, w, l, 'net', land, way, k.rail?.runs);
+    if (p.timber)
+      railing(
+        T,
+        R,
+        p.w,
+        p.l,
+        'net',
+        land,
+        way.in(rotY(turn ? -Math.PI / 2 : 0), { x: p.w / 2 + 0.5, z: p.l / 2 + 0.5, y0: -0.1, y1: 1.5 }),
+        k.rail?.runs,
+        { styles: Array(4).fill('boards') },
+      );
+  } else railing(T, R, w, l, 'net', land, way, k.rail?.runs, { styles: railStyles(p) });
   ladders(T, R, land);
 }
 // two more timbers close the frame from below; a rope at every corner goes up round a limb
@@ -585,7 +655,7 @@ function floorBetween(k) {
   const way = new Way(frame, { x: p.w / 2 + 0.5, z: len / 2 + 0.5, y0: -2.6, y1: 1.4 }, k),
     land = landings(k.c, floorOf(k.c));
   floorBeams(k, { frame, w: p.w, l: len, under: TOP - THICK }, way);
-  railing(T, R, p.w, len, 'rope', land, way, k.rail?.runs);
+  railing(T, R, p.w, len, 'rope', land, way, k.rail?.runs, { styles: railStyles(p) });
   ladders(T, R, land);
 }
 // boards across, joists along, two long beams past both trunks, a cross timber on the bolt of each, braces from the lower bolts
@@ -798,6 +868,8 @@ function eyes(R, S, g, pts, r) {
 
 // A rope bridge. Where it comes to a floor it ends there: boards, foot ropes and lacing at the edge, the hand ropes on the posts.
 function bridge(k) {
+  if (k.p.style === 'beam') return dressBeam(k, spanOf(k)); // a log to balance on (js/treehouse/course-look.js)
+  if (k.p.style === 'wire') return dressWire(k, spanOf(k)); // a wire walk
   const { A, B, T, R, recA, recB } = k,
     S = spanOf(k),
     n = Math.max(8, Math.round(S.span / 0.235)),

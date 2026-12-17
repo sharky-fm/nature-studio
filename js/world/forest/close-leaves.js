@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { ctx } from '../../ctx.js';
 import { AIR } from '../../render/air.js';
-import { addShaderHook, injectAfter } from '../../render/hooks.js';
+import { patchShader, addShaderHook, injectAfter } from '../../render/hooks.js';
 import { newMat, defineMaterial } from '../../render/materials.js';
 import { PICTURES, SEE, WIND_GLSL } from '../../render/look-materials.js';
 import { BARE, U, VERT, DITHER, LEAF_LIGHT, SKY, before, keepAlpha } from './shader.js';
@@ -115,7 +115,7 @@ class CloseLeaves {
         sh,
         'fragment',
         'lights_physical_pars_fragment',
-        LEAF_LIGHT.replace('* l.color * uThrough', '* (1.0 - vWood) * l.color * uThrough'),
+        patchShader(LEAF_LIGHT, ['* l.color * uThrough', '* (1.0 - vWood) * l.color * uThrough']),
       );
       injectAfter(
         sh,

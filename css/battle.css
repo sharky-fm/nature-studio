@@ -1,0 +1,45 @@
+/* Breakdance battles (js/net/battle.js). Loaded with the battle. #battle: the bar at the top, between the left edge and the moves menu of
+   breakdance mode (css/break.css), which stays usable; #battlesheet: the vote and the result, in the middle, over everything. */
+#battle { position:absolute; left:var(--edge); top:calc(var(--edge-t) + 58px); width:min(420px, calc(100% - var(--edge) - var(--edge-r) - 132px)); box-sizing:border-box; padding:.55rem .7rem .6rem; border-radius:16px; background:rgba(17,23,19,.8); color:var(--hud-ink); font-size:.86rem; display:grid; gap:.4rem; z-index:5; }
+#battle[hidden], #battlesheet[hidden] { display:none; }
+#battle .line { display:flex; align-items:baseline; gap:.55rem; flex-wrap:wrap; }
+#battle .line b { font-size:1.05rem; border-bottom:3px solid var(--c, #ffc27a); }
+#battle .line span, #battle .dim, #battlesheet .dim { color:var(--hud-dim); }
+#battle .line em { margin-left:auto; font-style:normal; font-size:1.5rem; font-weight:700; font-variant-numeric:tabular-nums; }
+#battle .line.mine b { color:#ffc27a; }
+#battle .names, #battle .hits, #battlesheet .hits { display:flex; flex-wrap:wrap; gap:.3rem; min-height:1.6rem; align-items:center; }
+#battle .names i { font-style:normal; padding:.15rem .55rem; border-radius:9px; background:rgba(244,241,232,.1); border-bottom:3px solid var(--c); }
+:is(#battle, #battlesheet) .hits i { font-style:normal; padding:.12rem .5rem; border-radius:8px; background:rgba(244,241,232,.12); font-size:.8rem; font-weight:600; animation:battlehit .25s ease-out; }
+:is(#battle, #battlesheet) .hits i.power { color:#ffc27a; } :is(#battle, #battlesheet) .hits i.freeze { color:#a9d6ff; }
+@keyframes battlehit { from { transform:scale(1.35); background:rgba(255,194,122,.5); } }
+#battle .sets { display:grid; gap:.3rem; }
+#battle .seg { display:flex; align-items:center; gap:.3rem; } #battle .seg span { min-width:4.2rem; color:var(--hud-dim); }
+:is(#battle, #battlesheet) button { min-height:44px; padding:0 .9rem; border:0; border-radius:12px; background:rgba(244,241,232,.12); color:inherit; font:inherit; font-weight:600; touch-action:manipulation; }
+#battle .seg button { min-height:38px; min-width:44px; padding:0 .5rem; }
+:is(#battle, #battlesheet) button[aria-pressed=true] { background:var(--hud-ink); color:#131a15; }
+:is(#battle, #battlesheet) button.go { background:#ffc27a; color:#1d160c; }
+:is(#battle, #battlesheet) button:focus-visible { outline:2px solid var(--hud-ink); outline-offset:2px; }
+:is(#battle, #battlesheet) .acts { display:flex; flex-wrap:wrap; gap:.4rem; align-items:center; }
+#battlesheet { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center; padding:calc(var(--edge-t, 12px) + 56px) var(--edge-r, 12px) var(--edge-b, 12px) var(--edge, 12px); background:rgba(8,11,9,.38); box-sizing:border-box; }
+#battlesheet .card { width:min(520px, 100%); max-height:100%; overflow-y:auto; padding:1rem; border-radius:18px; background:rgba(17,23,19,.92); color:var(--hud-ink); display:grid; gap:.6rem; box-sizing:border-box; }
+#battlesheet h3 { margin:0; font-size:1.35rem; } #battlesheet p { margin:0; }
+#battlesheet .who { display:grid; gap:.35rem; padding:.5rem; border-radius:14px; background:rgba(244,241,232,.06); border-left:4px solid var(--c); }
+#battlesheet .who.won { background:rgba(255,194,122,.16); box-shadow:inset 0 0 0 2px #ffc27a; }
+#battlesheet .who > button { min-height:56px; font-size:1.1rem; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+#battlesheet .who > button small, #battlesheet .name small { color:var(--hud-dim); font-size:.75rem; font-weight:500; margin-left:.5rem; }
+#battlesheet .who > button:disabled { opacity:.55; }
+#battlesheet .name { font-size:1.1rem; font-weight:700; }
+#battlesheet .help { display:grid; gap:.3rem; }
+#battlesheet .score { display:grid; grid-template-columns:repeat(4, 1fr) auto; gap:.3rem; align-items:end; font-size:.7rem; color:var(--hud-dim); }
+#battlesheet .score span { position:relative; padding-top:9px; } #battlesheet .score span::before { content:''; position:absolute; left:0; top:0; height:5px; width:100%; border-radius:3px; background:rgba(244,241,232,.12); } #battlesheet .score span::after { content:''; position:absolute; left:0; top:0; height:5px; width:calc(var(--v) * 100%); max-width:100%; border-radius:3px; background:#ffc27a; }
+#battlesheet .score b { font-size:1rem; color:var(--hud-ink); padding-left:.3rem; }
+#battlesheet > .card > .acts button { flex:1 1 8rem; min-height:52px; }
+body.battle-over #breakbar, body.battle-over #breakfan { visibility:hidden; } /* nobody dances while the vote is on */
+body.battle-on :is(#pclock, #pgate) { display:none !important; } /* a course clock has no place in a battle */
+/* a phone held upright: the bar ends left of the moves menu (82 px) */
+.touch #battle { width:calc(100% - var(--edge) - var(--edge-r) - 92px); font-size:.82rem; padding:.5rem .6rem; }
+.touch #battle .line em { font-size:1.3rem; }
+/* held sideways: the menu stands left of the Up button */
+@media (max-height:480px) { .touch #battle { width:min(380px, calc(100% - var(--edge) - var(--edge-r) - 270px)); } #battlesheet { padding-top:var(--edge-t, 12px); } }
+body.clean :is(#battle, #battlesheet) { display:none; }
+@media (prefers-reduced-motion:reduce) { :is(#battle, #battlesheet) .hits i { animation:none; } }

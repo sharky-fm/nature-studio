@@ -16,6 +16,7 @@ const SETS = {
   crouch: ['crouch_walk'],
   balance: ['balance_walk'],
 };
+const LATER = { wire: ['tightrope'] }; // from the second pack (Mesh2Motion), there once it is fetched: until then the balance walk
 const FACING = { back: Math.PI, runBack: Math.PI, sideL: Math.PI / 2, sideR: -Math.PI / 2 }; // which way a set travels, seen from the body (+ = to its left)
 
 // when each foot is down, as shares of the cycle → [[from, to] of the left, of the right]; `to` may pass 1
@@ -53,21 +54,14 @@ export class Gait {
     this.off = 0;
     this.grade = 0; // grade: the slope he runs on (+ up)
 
-    this.sets = Object.fromEntries(
-      Object.entries(SETS).map(([k, names]) => [
-        k,
-        names.map((n) => ({
-          name: n,
-          v: clips.info[n].speed,
-          cycle: clips.info[n].cycle,
-          c: contactOf(clips.info[n]),
-          x: this.beside(n),
-        })),
-      ]),
-    );
+    this.sets = Object.fromEntries(Object.entries(SETS).map(([k, names]) => [k, this.setOf(names)]));
     const [la, ra] = this.sets.run[3].c;
     la[1] = 0.2;
     ra[1] = ra[0] + 0.2; // the hand-made sprint leaves the ground earlier than a person
+  }
+  setOf(names) {
+    const I = this.clips.info;
+    return names.map((n) => ({ name: n, v: I[n].speed, cycle: I[n].cycle, c: contactOf(I[n]), x: this.beside(n) }));
   }
   // how far beside its own line a captured runner keeps his hips on average (up to 10 cm): taken off, or they jump sideways where the speed goes from one clip to the next
   beside(name) {
@@ -83,7 +77,9 @@ export class Gait {
   choose(v, th, push, dt, style) {
     const was = this.set,
       a = Math.abs(th);
-    if (style) this.set = style;
+    if (style && !this.sets[style] && LATER[style]?.every((n) => this.clips.has(n)))
+      this.sets[style] = this.setOf(LATER[style]);
+    if (style) this.set = this.sets[style] ? style : 'balance';
     else {
       const going = was === 'back' || was === 'runBack',
         side = was === 'sideL' || was === 'sideR';

@@ -19,6 +19,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
   mix = (a, b, t) => a + (b - a) * t;
 export const LEAN_TOP = 14;
 const WIDE = 1.3; // Tree Finder cuts crowns apart where they meet, without leaves; the photo from above (naip.webp) shows a closed canopy
+// (a place whose crowns are measured whole says its own: bundle.json forest.look.wide; and how dark each kind is against the leaf
+// pictures, forest.look.tone: the spruce of an alpine valley are near black from afar)
 const hash = (a, b = 0) => {
   let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263);
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -115,12 +117,17 @@ export async function planForest(bundle) {
     hex(c.tint).forEach((v, i) => {
       mean[i] += v / crowns.length;
     });
+  const look = bundle.info.forest.look || {},
+    wide = look.wide ?? WIDE,
+    tone = (c) => look.tone?.[c.species] || [1, 1, 1];
   const tintOf = (c, k) => {
     const t = hex(c.tint),
       l = (v) => v[0] * 0.3 + v[1] * 0.6 + v[2] * 0.1,
       lt = l(t) / l(mean);
-    return t.map((v, i) =>
-      clamp(mix(1, v / mean[i] / lt, 0.4) * mix(1, Math.pow(lt, 0.5), 0.35) * mix(0.86, 1.14, k), 0.6, 1.5),
+    return t.map(
+      (v, i) =>
+        clamp(mix(1, v / mean[i] / lt, 0.4) * mix(1, Math.pow(lt, 0.5), 0.35) * mix(0.86, 1.14, k), 0.6, 1.5) *
+        tone(c)[i],
     );
   };
   const sunAt = (x, z) => (shade ? val(shade, x, z) : 0.35);
@@ -187,7 +194,7 @@ export async function planForest(bundle) {
     const rnd = rng(c.id * 7 + 3),
       T = c.trunk,
       H = c.height;
-    const D = clamp(c.diameter * WIDE, 3.6, H * 0.95),
+    const D = clamp(c.diameter * wide, 3.6, H * 0.95),
       r = clamp(mix((c.diameter - 1.85) / 0.21, H * 1.4, 0.45) * 1.08, 12, 115) / 200;
     const spot = dry(clamp(T.x, B.x0 + 0.5, B.x1 - 0.5), clamp(T.z, B.z0 + 0.5, B.z1 - 0.5), r);
     if (!spot) {
@@ -195,7 +202,7 @@ export async function planForest(bundle) {
       continue;
     }
     const base = crownBase(c),
-      evergreen = c.cover > 0.78 && H < 33;
+      evergreen = c.species === 'conifer' || (c.species !== 'broadleaf' && c.cover > 0.78 && H < 33);
     let lean = [T.leanX, T.leanZ];
     const ll = Math.hypot(...lean);
     if (ll > 0.2) lean = lean.map((v) => (v * 0.2) / ll); // what is left of a stronger lean goes into the crown's shift
@@ -278,7 +285,8 @@ export async function planForest(bundle) {
     });
   });
   // saplings and shrubs: in clumps, on forest floor and in brush, not on paths, water, steep banks or under houses
-  if (ground) {
+  // a place may say that none are put in (bundle.json forest.young false): a measured valley of many square kilometres would get millions
+  if (ground && bundle.info.forest.young !== false) {
     const G = 2.6,
       n = Math.floor((B.x1 - B.x0) / G),
       m = Math.floor((B.z1 - B.z0) / G);

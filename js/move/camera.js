@@ -9,6 +9,7 @@ import { clamp } from './common.js';
 import { CLASSIC } from '../ui/flags.js';
 
 const Follow = CLASSIC.value ? null : (await import('./follow.js')).Follow; // ?classic=1 does not even load it
+const suitCam = CLASSIC.value ? null : (await import('./wingsuit-cam.js')).suitCam; // the wingsuit's camera, nor this
 
 const FOV = 55;
 
@@ -142,8 +143,17 @@ export class CameraRig {
       this.look.pitch = clamp(this.look.pitch - pitch, -1.3, 1.3);
       return;
     }
-    const { camera, controls } = this.m.api,
-      o = camera.position.clone().sub(controls.target),
+    const { camera, controls } = this.m.api;
+    if (this.chase?.on && controls.turned) {
+      // the follow camera takes it as a turn by hand, and looks up at the sky past him when the lens is down at the ground (js/move/follow.js byHand)
+      const H = controls.turned;
+      H.a += yaw;
+      H.e += pitch;
+      H.n++;
+      this.lastOrbit = this.m.time;
+      return;
+    }
+    const o = camera.position.clone().sub(controls.target),
       r = o.length(),
       az = Math.atan2(o.x, o.z) + yaw,
       el = clamp(Math.asin(clamp(o.y / r, -1, 1)) + pitch, -0.15, 1.35);
@@ -174,7 +184,17 @@ export class CameraRig {
   } // one step at once, drawn as it is
 
   follow(dt) {
-    if (!this.m.body) return;
+    const b = this.m.body;
+    if (!b) return;
+    if (this.studio) return this.studio(this, dt); // the Move Library looks at its stage (js/move/library-mode.js)
+    if (suitCam && b.state === 'skydive' && b.trick?.suit) {
+      if (!this.inSuit) this.inSuit = this.suitFresh = true;
+      return suitCam(this, dt); // in the wingsuit: behind him along his path (js/move/wingsuit-cam.js)
+    }
+    if (this.inSuit) {
+      this.inSuit = false;
+      this.chase?.reset(b.yaw);
+    }
     if (this.chase) this.chase.step(dt);
     else this.followClassic(dt);
   }

@@ -38,6 +38,25 @@ export function renderSceneTab(body) {
     <h3>Obstacles <span class="dim">(parkour; not scored for the tree)</span></h3>
     ${(ctx.design.obstacles || []).length ? `<table class="list"><tbody>${ctx.design.obstacles.map((o) => `<tr data-o="${esc(o.id)}" class="${ctx.sel.obs === o.id ? 'sel' : ''}"><td>${ICONS[o.kind] || ''}</td><td>${esc(OBSTACLES[o.kind].title)}<br><span class="dim">${o.kind === 'log' || o.kind === 'branch' ? fmt(o.params.length, 1) + ' m long' : fmt(o.params.h, 1) + ' m tall'}${o.source === 'demo' ? ' · demo' : ''}</span></td></tr>`).join('')}</tbody></table>` : '<p class="dim">None. Switch the dock to Obstacles and click the ground.</p>'}
     <div class="row"><button id="openCourse">🏁 Course${ctx.design.course?.start && ctx.design.course?.finish ? ` (${(ctx.design.course.checkpoints || []).length} checkpoint${(ctx.design.course.checkpoints || []).length === 1 ? '' : 's'})` : ': not set'}</button></div>`;
+  // the KonstruktJS structures (js/design/structures-edit.js): the new app's
+  const ks = CLASSIC.value ? [] : NEW.structuresOf();
+  if (!CLASSIC.value)
+    body.insertAdjacentHTML(
+      'beforeend',
+      `<h3>Structures <small>KonstruktJS, on the ground</small></h3>${
+        ks.length
+          ? `<table class="list"><tbody>${ks.map((r) => `<tr data-k="${esc(r.id)}" class="${ctx.sel.build === r.id ? 'sel' : ''}"><td class="i">${ICONS.platform}</td><td>${esc(NEW.nameOfKind(r.kind))}</td><td class="n">${esc(r.id)}</td></tr>`).join('')}</tbody></table>`
+          : '<p class="dim">None yet. Open Build in the row at the bottom and click the ground.</p>'
+      }`,
+    );
+  if (ks.length)
+    NEW.loadCatalogue().then(() => {
+      for (const tr of body.querySelectorAll('tr[data-k]')) {
+        const r = ks.find((x) => x.id === tr.dataset.k);
+        if (r) tr.children[1].textContent = NEW.nameOfKind(r.kind);
+      }
+    });
+  for (const tr of body.querySelectorAll('tr[data-k]')) tr.onclick = () => NEW.selectStructure(tr.dataset.k);
   for (const tr of body.querySelectorAll('tr[data-o]')) tr.onclick = () => selectObs(tr.dataset.o);
   $('openCourse').onclick = () => {
     ctx.sel = { trees: [], comp: null, obs: null, course: 'course' };

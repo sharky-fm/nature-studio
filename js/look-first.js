@@ -32,7 +32,7 @@ import * as THREE from 'three';
 import { ctx } from './ctx.js';
 import { registerFlag } from './ui/flags.js';
 import { mat, newMat, setLook, toStandard } from './render/materials.js';
-import { addShaderHook, injectAfter } from './render/hooks.js';
+import { addShaderHook, injectAfter, patchShader } from './render/hooks.js';
 import { flagShadows, setShadows } from './render/shadows.js';
 
 export const LOOK = registerFlag({
@@ -129,6 +129,70 @@ function skyMaterial(S, sunDir) {
   });
 }
 
+// r170 blurred linearly filtered RGBA8 depth, then stored the mean and
+// standard deviation in two bytes each. r187 samples nearest depth and
+// stores RG16F. Changing the radius cannot recover the sub-texel samples.
+// Keep Three's two passes, sample positions and shadow caster selection.
+// Only the classic first look runs this, once, before any materials compile.
+function packedVSM(renderer, shadow) {
+  shadow.blurSamples = 8;
+  const chunks = THREE.ShaderChunk;
+  chunks.shadowmap_pars_fragment = patchShader(
+    chunks.shadowmap_pars_fragment,
+    [
+      'vec2 distribution = texture2D( shadowMap, shadowCoord.xy ).rg;',
+      `vec4 moments = texture2D( shadowMap, shadowCoord.xy );
+      vec2 distribution = moments.rb + moments.ga / 255.0;`,
+    ],
+    ['variance = max( variance, 0.0000001 );', 'variance = max( variance, 0.0 );'],
+  );
+
+  // WebGLShadowMap calls updateMatrices after allocating the target but
+  // before its first bind. Without a depth texture, lights read map.texture.
+  const update = shadow.updateMatrices;
+  shadow.updateMatrices = function (light, camera) {
+    update.call(this, light, camera);
+    const map = this.map;
+    if (!map?.depthTexture) return;
+    map.depthTexture.dispose();
+    map.depthTexture = null;
+    map.texture.format = THREE.RGBAFormat;
+    map.texture.type = THREE.UnsignedByteType;
+    this.mapPass ??= new THREE.WebGLRenderTarget(map.width, map.height);
+  };
+
+  // The blur materials are private to WebGLShadowMap. Adapt them at their
+  // first draw and bind the packed input each time the vertical pass runs.
+  const adapted = new WeakSet();
+  const render = renderer.shadowMap.render;
+  renderer.shadowMap.render = function (lights, scene, camera) {
+    const draw = renderer.renderBufferDirect;
+    renderer.renderBufferDirect = function (cam, world, geo, material, object, group) {
+      if (material.isMeshDepthMaterial) material.depthPacking = THREE.RGBADepthPacking;
+      else if (material.defines?.VSM_SAMPLES) {
+        if (!adapted.has(material)) {
+          material.fragmentShader = patchShader(
+            '#include <packing>\n' + material.fragmentShader,
+            ['vec2 distribution = texture2D(', 'vec2 distribution = unpackRGBATo2Half( texture2D('],
+            [' / resolution ).rg;', ' / resolution ) );'],
+            ['float depth = texture2D(', 'float depth = unpackRGBAToDepth( texture2D('],
+            [' / resolution ).r;', ' / resolution ) );'],
+            ['vec4( mean, std_dev, 0.0, 1.0 )', 'pack2HalfToRGBA( vec2( mean, std_dev ) )'],
+          );
+          adapted.add(material);
+        }
+        if (!material.defines.HORIZONTAL_PASS) material.uniforms.shadow_pass.value = shadow.map.texture;
+      }
+      return draw.call(this, cam, world, geo, material, object, group);
+    };
+    try {
+      return render.call(this, lights, scene, camera);
+    } finally {
+      renderer.renderBufferDirect = draw;
+    }
+  };
+}
+
 export function lookFirst() {
   const { renderer, scene, camera, controls, sun, fill, skyDome, mover, foliage } = ctx;
   const S = settingsFrom(TUNING.value);
@@ -139,8 +203,8 @@ export function lookFirst() {
     S.tm === 'agx' ? THREE.AgXToneMapping : S.tm === 'none' ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = S.exp;
   renderer.shadowMap.enabled = S.map > 0;
-  renderer.shadowMap.type =
-    S.filter === 'pcf' ? THREE.PCFShadowMap : S.filter === 'pcfsoft' ? THREE.PCFSoftShadowMap : THREE.VSMShadowMap;
+  renderer.shadowMap.type = S.filter === 'pcf' || S.filter === 'pcfsoft' ? THREE.PCFShadowMap : THREE.VSMShadowMap;
+  if (renderer.shadowMap.enabled && renderer.shadowMap.type === THREE.VSMShadowMap) packedVSM(renderer, sun.shadow);
 
   // ---- light: one key (the sun), a low sky/bounce term, no opposing fill
   const hemi = scene.children.find((o) => o.isHemisphereLight);

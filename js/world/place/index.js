@@ -26,6 +26,10 @@ let here = null,
 const rest = () => new Promise((r) => setTimeout(r)); // lets the loading line move
 
 export async function buildPlace(site, group) {
+  if (site.bundle.info.place.kind === 'rainforest')
+    return (await import('../rainforest/index.js')).buildRainforest(site, group);
+  if (site.bundle.info.place.kind === 'real') return (await import('../real/index.js')).buildReal(site, group); // measured: js/world/real/
+  if (site.bundle.info.place.kind === 'shore') return (await import('../shore/index.js')).buildShore(site, group); // the sea cliffs
   const P = site.bundle.info.place,
     base = site.bundle.base,
     t0 = performance.now(),

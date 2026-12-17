@@ -36,6 +36,7 @@
     "vendor/addons/loaders/GLTFLoader.js",
     "vendor/addons/utils/BufferGeometryUtils.js",
     "vendor/addons/utils/SkeletonUtils.js",
-    "vendor/three.module.min.js"
+    "vendor/three.core.js",
+    "vendor/three.module.js"
   ]
 }

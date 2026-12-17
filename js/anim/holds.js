@@ -25,7 +25,10 @@ export class Holds {
       home = (l, lead = 0) => {
         const h = Math.max(
             (l.k.endsWith('Foot') ? 0.12 : 0.6) + (trunk.low || 0),
-            y + l.y + lead * Math.sign(vy) * Math.min(1, Math.abs(vy) * 4),
+            y +
+              l.y +
+              lead * (l.k.endsWith('Hand') && vy > 0 ? 0.55 : 1) * Math.sign(vy) * Math.min(1, Math.abs(vy) * 4) - // a hand reaches up less far than a foot steps: an arm is shorter
+              (l.k.endsWith('Hand') ? 0.12 * Math.min(1, Math.max(0, -vy) * 4) : 0), // going down, the hands hold lower: the one that waits stays in reach
           ),
           r = R(h);
         return {
@@ -59,7 +62,7 @@ export class Holds {
                 ? 1 - this.pair
                 : -1;
       if (go >= 0) {
-        const T = clamp((half * 1.5) / Math.max(0.3, speed), 0.1, 0.42);
+        const T = clamp((half * 1.5) / Math.max(0.3, speed), 0.1, vy < -0.2 ? 0.28 : 0.42); // going down quicker moves: the pair that waits above him stays in reach
         for (const l of this.L) if (l.pair === go) Object.assign(l, { t: 0, T, h0: l.h, a0: l.a });
         this.pair = 1 - go;
       }

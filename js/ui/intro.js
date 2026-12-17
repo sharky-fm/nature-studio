@@ -2,6 +2,7 @@
 // teach the moves one at a time, each when it is needed; after that the course and its clock are just there.
 //   plain address            this (js/boot.js asks introWanted())
 //   ?intro=1  ?intro=0       always, never (then it opens on the design screen, as any address with ?site=, ?design= ... does)
+//   ?weather=rain             (and ?touch, ?quality, ?profile, ?room) ask for nothing else: the front door, in that weather
 // The course is a design like any other (designs/intro.json), but it never replaces a working design: ctx.guest holds it while
 // it is open, nothing is saved, and going to Design brings back what was there.
 import { ctx } from '../ctx.js';
@@ -35,7 +36,7 @@ const hashSite = () => new URLSearchParams(location.hash.slice(1)).get('site');
 // → null, or where to begin: { file } the course, or { site } another place that was open last time, on foot there
 export function introWanted() {
   if (Q.has('intro')) return Q.get('intro') === '0' ? null : { file: FILE };
-  if ([...Q.keys()].some((k) => !['touch', 'quality', 'profile', 'room'].includes(k))) return null; // an address that asks for something gets that
+  if ([...Q.keys()].some((k) => !['touch', 'quality', 'profile', 'room', 'weather'].includes(k))) return null; // an address that asks for something gets that
   return { file: FILE, site: hashSite() };
 }
 export async function introDesign() {

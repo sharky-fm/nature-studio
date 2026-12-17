@@ -8,7 +8,7 @@
   (function () { const c = new URLSearchParams(location.search).get('classic'), old = c !== null && !/^(0|off|no|false)$/i.test(c); if (!old) document.documentElement.classList.add('new');
     document.write((old ? ['base', 'nav', 'panel', 'move'] : ['studio', 'play']).map((f) => `<link rel="stylesheet" href="./css/${f}.css">`).join('')); })();
 </script>
-<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <!-- preload: node tools/preload.mjs -->
 <link rel="modulepreload" href="./js/app.js">
 <link rel="modulepreload" href="./js/ctx.js">
@@ -16,7 +16,8 @@
 <link rel="modulepreload" href="./js/ui/flags.js">
 <link rel="modulepreload" href="./js/util.js">
 <link rel="modulepreload" href="./js/th-model.js">
-<link rel="modulepreload" href="./vendor/three.module.min.js">
+<link rel="modulepreload" href="./vendor/three.module.js">
+<link rel="modulepreload" href="./vendor/three.core.js">
 <link rel="modulepreload" href="./js/ui/dom.js">
 <link rel="modulepreload" href="./js/render/stage.js">
 <link rel="modulepreload" href="./js/earth-controls.js">
@@ -32,20 +33,26 @@
 <link rel="modulepreload" href="./js/swing.js">
 <link rel="modulepreload" href="./js/sim.js">
 <link rel="modulepreload" href="./js/scene-format.js">
+<link rel="modulepreload" href="./js/treehouse/ways.js">
+<link rel="modulepreload" href="./js/move/design-world.js">
+<link rel="modulepreload" href="./js/treehouse/zipline.js">
 <link rel="modulepreload" href="./js/design/draw.js">
 <link rel="modulepreload" href="./js/render/shadows.js">
 <link rel="modulepreload" href="./js/design/parts.js">
 <link rel="modulepreload" href="./js/design/swing-rider.js">
-<link rel="modulepreload" href="./js/move/design-world.js">
 <link rel="modulepreload" href="./js/render/dispose.js">
 <link rel="modulepreload" href="./js/ui/labels.js">
 <link rel="modulepreload" href="./js/design/parkour-edit.js">
 <link rel="modulepreload" href="./js/parkour.js">
 <link rel="modulepreload" href="./js/design/edits.js">
 <link rel="modulepreload" href="./js/ui/palette.js">
-<link rel="modulepreload" href="./js/ui/pick-hover.js">
-<link rel="modulepreload" href="./js/world/trees.js">
+<link rel="modulepreload" href="./js/world/flora/catalog.js">
+<link rel="modulepreload" href="./js/world/flora/builder.js">
+<link rel="modulepreload" href="./js/render/air.js">
+<link rel="modulepreload" href="./js/world/treelab/index.js">
+<link rel="modulepreload" href="./js/design/plants-edit.js">
 <link rel="modulepreload" href="./js/design/selection.js">
+<link rel="modulepreload" href="./js/world/trees.js">
 <link rel="modulepreload" href="./js/ui/panels/index.js">
 <link rel="modulepreload" href="./js/ui/panels/tree.js">
 <link rel="modulepreload" href="./js/public.js">
@@ -57,6 +64,7 @@
 <link rel="modulepreload" href="./js/ui/panels/item.js">
 <link rel="modulepreload" href="./js/ui/panels/parkour.js">
 <link rel="modulepreload" href="./js/ui/mode.js">
+<link rel="modulepreload" href="./js/ui/pick-hover.js">
 <link rel="modulepreload" href="./js/ui/topbar.js">
 <link rel="modulepreload" href="./js/move.js">
 <link rel="modulepreload" href="./js/move/common.js">
@@ -94,6 +102,7 @@
 <link rel="modulepreload" href="./js/ui/panels/designs.js">
 <link rel="modulepreload" href="./js/design/brief.js">
 <link rel="modulepreload" href="./js/ui/panels/about.js">
+<link rel="modulepreload" href="./js/treehouse/starters.js">
 <link rel="modulepreload" href="./js/look-first.js">
 <link rel="modulepreload" href="./js/world/ground-cover.js">
 <link rel="modulepreload" href="./js/ui/keys.js">
@@ -116,9 +125,8 @@ if (document.documentElement.classList.contains('new')) document.write([
   './js/render/build-materials.js',
   './js/render/textures.js',
   './js/render/pixel-work.js',
-  './vendor/addons/loaders/RGBELoader.js',
+  './vendor/addons/loaders/HDRLoader.js',
   './js/render/look.js',
-  './js/render/air.js',
   './js/render/look-materials.js',
   './js/world/forest/grow.js',
   './js/world/forest/archetypes.js',
@@ -138,12 +146,47 @@ if (document.documentElement.classList.contains('new')) document.write([
   './js/design/build-clear.js',
   './js/design/shapes.js',
   './js/design/build-room.js',
+  './js/treehouse/ways-look.js',
+  './vendor/konstruktjs/workshop/frame.js',
+  './vendor/konstruktjs/workshop/mesh.js',
+  './vendor/konstruktjs/outlet.js',
+  './js/treehouse/course-look.js',
+  './js/move/zip.js',
+  './vendor/konstruktjs/workshop/play-access.js',
   './js/world/props.js',
+  './js/design/structures-edit.js',
+  './js/konstrukt/recipe.js',
+  './js/konstrukt/menu.js',
+  './js/ui/build-drawer.js',
   './vendor/addons/loaders/GLTFLoader.js',
+  './vendor/addons/utils/SkeletonUtils.js',
   './js/design/course-marks.js',
   './js/move/modes.js',
   './js/move/blade-mode.js',
   './js/audio.js',
+  './js/move/eagle-mode.js',
+  './js/move/tricks-ui.js',
+  './js/move/dive.js',
+  './js/move/devices/devices-page.js',
+  './js/move/devices/map.js',
+  './js/move/devices/instrument.js',
+  './js/move/tunnel-page.js',
+  './js/move/tunnel.js',
+  './js/move/tricks.js',
+  './js/move/chute.js',
+  './js/move/wingsuit.js',
+  './js/move/solids.js',
+  './js/world/prop-shapes.js',
+  './js/move/circus-page.js',
+  './js/move/circus.js',
+  './js/move/zip-page.js',
+  './js/move/swim-page.js',
+  './js/move/swim.js',
+  './js/world/weather.js',
+  './js/world/weather-look.js',
+  './js/move/animal-mode.js',
+  './js/ui/spawn-spots.js',
+  './js/treehouse/high-ropes.js',
   './js/move/squirrel-mode.js',
   './js/move/play-hud.js',
   './js/move/gibbon-mode.js',
@@ -155,6 +198,11 @@ if (document.documentElement.classList.contains('new')) document.write([
   './js/world/ground-maps.js',
   './js/world/water.js',
   './js/world/creek/level.js',
+  './js/world/sierra/index.js',
+  './js/world/sierra/spectrum.js',
+  './js/world/sierra/textures.js',
+  './js/world/sierra/shaders.js',
+  './js/world/creek/wake.js',
   './js/world/creek/index.js',
   './js/world/forest/trunks.js',
   './js/world/creek/site.js',
@@ -163,10 +211,11 @@ if (document.documentElement.classList.contains('new')) document.write([
   './js/world/creek/solid.js',
   './js/world/creek/look.js',
   './js/world/creek/water-look.js',
-  './js/world/creek/wake.js',
   './js/world/ground-look.js',
   './js/world/sun-shafts.js',
   './js/world/forest-floor.js',
+  './js/world/plants/kinds.js',
+  './js/world/plants/shapes.js',
   './js/world/forest/index.js',
   './js/world/forest/ambient.js',
   './js/world/forest/impostor.js',
@@ -198,12 +247,13 @@ if (document.documentElement.classList.contains('new')) document.write([
   './js/anim/hands.js',
   './js/anim/climb-pose.js',
   './js/move/climb-holds.js',
+  './js/anim/tricks.js',
+  './js/anim/swim.js',
+  './js/anim/chute.js',
   './js/anim/sink.js',
-  './vendor/addons/utils/SkeletonUtils.js',
+  './js/anim/humanoit-look.js',
   './js/anim/springs.js',
   './js/move/blockers.js',
-  './js/move/solids.js',
-  './js/world/prop-shapes.js',
 ].map((f) => `<link rel="modulepreload" href="${f}">`).join(''));
 </script>
 <!-- /preload -->
@@ -303,7 +353,7 @@ if (document.documentElement.classList.contains('new')) document.write([
 <pre id="selftest"></pre>
 <input type="file" id="importFile" accept=".json,application/json" style="display:none">
 <script>
-  (function () { const log = (m) => { const e = document.getElementById('errlog'); e.style.display = 'block'; e.textContent += m + '\n'; };
+  (function () { const show = /[?&](selftest|debug)/.test(location.search), log = (m) => { const e = document.getElementById('errlog'); if (show) e.style.display = 'block'; e.textContent += m + '\n'; }; /* the red bar only with ?debug or ?selftest; the text is kept either way */
     addEventListener('error', (e) => log('error: ' + (e.message || e.type) + ' @' + (e.filename || '') + ':' + (e.lineno || '')));
     addEventListener('unhandledrejection', (e) => log('rejection: ' + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
     if (/[?&](selftest|debug)/.test(location.search)) { const ce = console.error.bind(console); console.error = (...a) => { log('console.error: ' + a.map(String).join(' ').slice(0, 300)); ce(...a); }; } })();

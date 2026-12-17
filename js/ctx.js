@@ -56,12 +56,13 @@ export const ctx = {
   mode: 'design', // 'design' | 'move'
   tab: 'tree', // the open panel tab
   view: { img: true, grass: true, cloud: true, ham: true }, // the top-bar layer buttons
-  sel: { trees: [], comp: null, obs: null, course: null },
-  armed: null, // what the next tap places: a component type, 'obs:<kind>' or 'course:<part>'
+  sel: { trees: [], comp: null, obs: null, course: null, build: null }, // build: a KonstruktJS structure (js/design/structures-edit.js)
+  armed: null, // what the next tap places: a component type, 'obs:<kind>', 'course:<part>' or 'kon:<kind>:<preset>'
   pending: [], // trees tapped so far for the armed component
   pairPick: false, // the next tree tap picks a second tree
   moveMode: null, // { id, need, picked }: a component being moved to other trees
   obsMove: null, // id of the obstacle being moved
+  buildMove: null, // id of the KonstruktJS structure being moved
   palCat: 'struct', // bottom dock category: 'struct' | 'obs' | 'course'
   previewRotOffset: 0, // R key rotates obstacle placement preview
   hoverInfo: { treeId: null, compId: null, groundElev: null, point: null },

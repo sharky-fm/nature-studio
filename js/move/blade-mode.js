@@ -165,7 +165,7 @@ function prompt(m, b) {
 registerMode({
   id: 'blade',
   label: 'Rollerblades',
-  hint: 'Push to skate, let go to roll, pull back to stop. Crouch tucks, Turn goes backward',
+  hint: 'Push to skate, let go to roll, pull back to stop. Crouch slides down the hill, with 1 to 4 he breaks on the way; Turn goes backward',
   icon: ICON,
   order: 20,
   touch: ['jump', 'crouch'],

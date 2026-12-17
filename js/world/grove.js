@@ -132,6 +132,7 @@ function leaves(g) {
 
 function on(site, yes) {
   const g = site.grove;
+  if (g.always) return; // the rain forest is all his trees (js/world/rainforest/)
   site.groveOff = false;
   if (g.shown === yes) return;
   g.shown = yes;

@@ -6,6 +6,7 @@
 //   MODE.value   the id that is on;   MODE.set(id);   onMode((id, before) => ...)   called after the change
 // enter and leave do the rest themselves: another figure, other rules (a body state of their own, hung into js/move/rules.js as
 // js/move/web.js is), what is shown in the world. They get the Mover, must be quick, and leave() undoes all of enter().
+// again(mover): it is chosen while it is on (the animals open their list again). now: what it is at the moment, said on the button.
 // swing: true: it has the Swing button (hold mWeb, F, RT).   keep: false: not remembered for the next visit (its trees take seconds to grow).
 // touch: which of the round buttons the mode wants besides its own: 'jump' 'crouch' 'act' (default: all three).
 import { Q } from '../ui/flags.js';
@@ -37,10 +38,12 @@ export const onMode = (fn) => {
 export const MODE = {
   value: 'run',
   set(id) {
-    if (!modes.has(id) || id === this.value || !mover) return;
+    if (!modes.has(id) || !mover) return;
+    if (id === this.value) return void modes.get(id).again?.(mover); // chosen again: a mode with more in it shows it (js/move/animal-mode.js: the list)
     const before = this.value;
     modes.get(before).leave?.(mover);
     this.value = id;
+    this.before = before; // what it was: a mode that may be called off (js/move/animal-mode.js) goes back to it
     want = null;
     mover.ring?.cut();
     modes.get(id).enter?.(mover);
@@ -76,7 +79,7 @@ registerMode({
 registerMode({
   id: 'spider',
   label: 'Spider',
-  hint: 'Hold Swing among tall trees, let go to fly. Run straight at a cliff to go up it',
+  hint: 'Hold Swing (F) among tall trees or cliffs, let go to fly. Run straight at a cliff to go up it',
   icon: ICONS.web,
   order: 10,
   swing: true,
@@ -93,7 +96,7 @@ const dance = () => import('./break-mode.js');
 registerMode({
   id: 'break',
   label: 'Breakdance',
-  hint: 'Tap a move, then another: he flows from one to the next',
+  hint: 'Open a kind on the right, tap a move, then another: he flows on',
   icon: '<path d="M3 5l7 10 2 4M12 15l9-8M7 20h9M12 19l3 1"/><circle cx="6" cy="18.5" r="1.8"/>',
   order: 30,
   touch: ['jump'],
@@ -104,5 +107,26 @@ registerMode({
   },
   leave() {
     dance().then((o) => o.leave());
+  },
+});
+// The Move Library: every move he has, to play with on a floor of its own (js/move/library-mode.js, the part parts/library); loaded the first time
+const library = () => import('./library-mode.js');
+registerMode({
+  id: 'library',
+  label: 'Move library',
+  hint: 'Every move he has, by kind: play one slowly, turn round him, chain moves, keep favourites',
+  icon: '<path d="M4 4.5h4.500v15H4zM10.500 4.5H15v15h-4.500z"/><path d="M16.700 5.300l3.800 13.800"/>'.replace(
+    /(\.\d)00/g,
+    '$1',
+  ),
+  order: 31,
+  touch: [],
+  enter(m) {
+    library().then((o) => {
+      if (MODE.value === 'library') o.enter(m);
+    });
+  },
+  leave() {
+    library().then((o) => o.leave());
   },
 });

@@ -31,6 +31,14 @@ export async function loadSites() {
     } catch (e) {
       console.warn('own places: ' + e.message);
     }
+    // the places that stay at home, and the map of the region round them (js/region/: none in the public copy)
+    const region = await import('../region/index.js'),
+      home = await region.privatePlaces();
+    for (const p of home) {
+      own.add(p.name);
+      list.push(p);
+    }
+    region.addMapButton(home);
   }
   $('site').innerHTML = list.map((p) => `<option value="${esc(p.name)}">${esc(p.title)}</option>`).join('');
   const want =

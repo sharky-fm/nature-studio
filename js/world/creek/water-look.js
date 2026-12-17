@@ -64,7 +64,13 @@ export class CreekWater {
     }
     sheet.geometry.setAttribute('creek', new THREE.BufferAttribute(a, 4));
     this.u = { uWake: { value: this.maps[0] }, uWakeAt: { value: new THREE.Vector4(0, 0, 0, 0) } };
-    dress(sheet.material, this.u);
+    if (sheet.userData.sierra) {
+      const s = sheet.userData.sierra;
+      s.bindWake(this.u);
+      if (s.origMat) dress(s.origMat, this.u);
+    } else {
+      dress(sheet.material, this.u);
+    }
   }
   setQuality(on) {
     this.on = on;

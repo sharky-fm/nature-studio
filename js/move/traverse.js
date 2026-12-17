@@ -11,6 +11,8 @@ import { jump, spline, along } from './athlete.js';
 import { surfaceOf } from './events.js';
 import { G0, SIM_DT, FOOTED, clamp, hsp, wishDir } from './common.js';
 import { bole, isLow } from './world.js';
+import { CLASSIC } from '../ui/flags.js';
+const Zip = CLASSIC.value ? null : await import('./zip.js'); // zip lines: ?classic=1 has none, and does not load it
 
 const SUP = { y: 0, surf: null },
   NEAR = {},
@@ -308,9 +310,18 @@ function vaultOver(R, dir, reach, early) {
   if (!pick) return false;
   const { V } = pick;
   if (!early && pr.k > V.look[0] + V.look[1] * sp) return false;
-  const way = wayOver(R, dir, pr, V);
+  const D = C.styles?.divekong,
+    dive = early && D && pick.how === 'kong' && sp > D.sp && pr.k > V.look[0] + V.look[1] * sp + D.far; // Jump from well before it: a dive kong
+  if (early === 'dive' && !dive) return false;
+  const way = wayOver(R, dir, pr, dive ? D : V);
   if (!way || (way.drop > C.vaultDrop * 3 && !early)) return false;
-  return vaultBy(R, dir, pr, way, chooseVault(R, pr, sp) || pick);
+  return vaultBy(R, dir, pr, way, dive ? { how: 'divekong', V: D } : chooseVault(R, pr, sp) || pick);
+}
+// Jump pressed at a sprint, well before something kong-high: he dives at it, hands far out, and is over it in one long flight → true
+export function tryDiveKong(R, dir) {
+  const D = R.T.acts?.styles?.divekong;
+  if (!D || onward(R.body, dir) < D.sp) return false;
+  return vaultOver(R, dir, 0.6 + D.reach * onward(R.body, dir), 'dive');
 }
 // The body comes in with its speed, loses the share the move costs, and lands running
 function vaultBy(R, dir, pr, way, { how, V }) {
@@ -364,9 +375,127 @@ function vaultBy(R, dir, pr, way, { how, V }) {
   b.absorb = b.plant = b.prep = null;
   b.squat = 0;
   R.emit('vault', { hand: b.act.hand.clone(), up: pr.up, speed: sp, out: v1, T, obstacle: pr.c.kind, how });
-  R.move('vault');
+  if (V.family) R.move(V.family, how);
+  else R.move('vault', how);
   return true;
 }
+// ---------------------------------------------------------------- the moves one asks for (2026-12-17): Grab running at a thing
+// Grab while running at something low: over it with a turn (a palm spin over a log, a reverse vault over a rock or a stump, a wall spin
+// over a wall), or, at a low bar or branch with room under it, feet first through under it (an underbar). Asked from up to 4 m before:
+// b.spinAsk keeps it until he is near enough (js/move/athlete.js asks trySpin every step). The kinds and their numbers: R.T.acts.styles
+const SPIN_UP = [0.45, 1.2], // the top over his feet, m
+  BAR = [0.8, 1.5]; // the underside of a bar or branch he goes under, over his feet, m
+const canBar = (pr) => pr.c.kind === 'branch' && !pr.c.lid && !pr.c.limb && pr.lo > BAR[0] && pr.lo < BAR[1];
+function spinnable(R, pr, dir) {
+  if (canBar(pr)) return true;
+  if (!pr.c.vaultable) return false;
+  const up = topOver(pr.c, R.body.pos, dir, pr.k) - R.body.pos.y;
+  return up >= SPIN_UP[0] && up <= SPIN_UP[1];
+}
+// Grab was pressed on the ground: is there such a thing ahead? → true when it was taken (now, or later by trySpin)
+export function askSpin(R, dir) {
+  const b = R.body,
+    sp = onward(b, dir);
+  if (!R.T.acts?.styles || sp < 2.2 || !squareTo(b, dir)) return false;
+  const pr = R.world.probeObs(b.pos, dir, 4, b.surf?.c);
+  if (!pr || !spinnable(R, pr, dir)) return false;
+  if (trySpin(R, dir)) return true;
+  b.spinAsk = { t: 0 };
+  return true;
+}
+// near enough now? Then over (or under) it → true
+export function trySpin(R, dir) {
+  const b = R.body,
+    C = R.T.acts,
+    S = C.styles,
+    sp = onward(b, dir);
+  if (!S || sp < 1.8 || !squareTo(b, dir)) return false;
+  const pr = R.world.probeObs(b.pos, dir, 0.55 + 0.2 * sp, b.surf?.c);
+  if (!pr) return false;
+  if (canBar(pr)) return underbar(R, dir, pr, S.underbar);
+  if (!spinnable(R, pr, dir)) return false;
+  pr.up = topOver(pr.c, b.pos, dir, pr.k) - b.pos.y;
+  lookAt(R, dir, pr);
+  if (pr.deep > 1.4) return false;
+  const how =
+      pr.c.kind === 'block' ? (pr.deep > 0.75 ? 'reverse' : 'wallspin') : pr.c.kind === 'log' ? 'palm' : 'reverse',
+    V = S[how],
+    way = wayOver(R, dir, pr, V);
+  if (!way || way.drop > C.vaultDrop * 3) return false;
+  return vaultBy(R, dir, pr, way, { how, V });
+}
+// Feet first under a bar: both hands take it and pull him through, lying back; he lands running on the other side
+function underbar(R, dir, pr, V) {
+  const b = R.body,
+    W = R.world,
+    M = R.T.move,
+    c = pr.c;
+  let k = pr.k;
+  while (k < pr.k + 2.5) {
+    const n = c.near(b.pos.x + dir.x * k, b.pos.z + dir.z * k, NEAR);
+    if (n.d > wide(c, n) + M.bodyR + 0.1) break;
+    k += 0.05;
+  }
+  const to = b.pos.clone().addScaledVector(dir, k + 0.55),
+    sup = W.support(to.x, to.z, b.pos.y + 0.5, b.pos.y + M.obsStep, SUP);
+  if (Math.abs(sup.y - b.pos.y) > 0.5) return false;
+  to.y = sup.y;
+  if (W.trunkAt(to) || W.overlapsAt(to, M.bodyH, (o) => o !== c && !isLow(o))) return false;
+  const sp = onward(b, dir),
+    v0 = Math.max(sp, 2.4),
+    v1 = Math.min(M.maxSp, v0 * V.keep),
+    dist = Math.hypot(to.x - b.pos.x, to.z - b.pos.z),
+    T = clamp((2 * dist) / (v0 + v1), 0.55, 0.95),
+    foot = footDown(b),
+    bar = b.pos.y + pr.up - (c.r ?? 0.09);
+  b.act = {
+    t: 0,
+    T,
+    how: 'underbar',
+    from: b.pos.clone(),
+    to,
+    top: bar,
+    up: pr.up,
+    v0,
+    k: (2 * v0) / (v0 + v1),
+    arc: V.arc,
+    at: 0.5,
+    hip: V.arc - 0.25, // lying back, the hips under the bar (js/anim/performer.js hipsUnder)
+    vOut: dir.clone().multiplyScalar(v1),
+    hand: b.pos
+      .clone()
+      .addScaledVector(dir, pr.k + 0.05)
+      .setY(bar),
+    foot,
+    side: foot,
+    share: 0,
+    lands: foot === 'l' ? 'r' : 'l',
+  };
+  across(b, b.act, dir);
+  b.state = 'vault';
+  b.surf = null;
+  b.absorb = b.plant = b.prep = null;
+  b.squat = 0;
+  R.emit('vault', { hand: b.act.hand.clone(), up: pr.up, speed: sp, out: v1, T, obstacle: c.kind, how: 'underbar' });
+  R.move('underbar', 'underbar');
+  return true;
+}
+// In the air, with the hands up, at the face of a wall whose top is out of reach of the feet but not of the hands: the hands catch the
+// top and the feet go on the face (a cat leap). He hangs there: Jump climbs up, the stick away and Jump kicks off, C lets go.
+// Only walls (kind 'block'): a rock or a log is climbed or vaulted as before. → true when he caught it
+export function catLeap(R, w) {
+  const b = R.body,
+    sp = hsp(b.vel);
+  if (!R.T.acts || sp < 0.8 || b.vel.y > 2.5 || b.push) return false;
+  const dir = w.mag > 0.3 ? AT2.copy(w.v).setY(0).normalize() : AT2.set(b.vel.x / sp, 0, b.vel.z / sp);
+  if (b.vel.x * dir.x + b.vel.z * dir.z < 0.6) return false;
+  const L = R.world.findLedge(b.pos, dir, 1.15, R.T.air.reach + 0.1, 0.55);
+  if (!L || L.surf?.c?.kind !== 'block') return false;
+  if (!hangOn(R, dir, { x: L.q.x - dir.x * 0.3, y: L.q.y, z: L.q.z - dir.z * 0.3, surf: L.surf })) return false;
+  R.move('catleap', 'catleap');
+  return true;
+}
+const AT2 = new THREE.Vector3();
 // Where the next way over begins, seen from a few strides before it → { d (m until he leaves the ground), foot } or null. js/move/athlete.js fits his steps to it
 export function vaultAhead(R, dir, sp, far) {
   const b = R.body,
@@ -432,6 +561,7 @@ export function mantleBy(R, dir, L, stat = true, hung = false) {
   if (L.limb && (L.r ?? 1) < 0.25) L.thin = true;
   const go = dir;
   if (!hung && !L.thin && L.up >= R.T.acts.runUpMax && L.surf?.c?.kind === 'log') dir = squareOn(R, dir, L) || dir;
+  else if (!hung && L.up >= R.T.acts.runUpMax && L.surf?.c?.kind === 'block') dir = squareToWall(R, dir, L) || dir;
   const b = R.body,
     C = R.T.acts,
     sp = Math.max(0, b.vel.x * dir.x + b.vel.z * dir.z),
@@ -495,7 +625,8 @@ export function mantleBy(R, dir, L, stat = true, hung = false) {
   b.both = false;
   R.emit('grab', { what: 'ledge', up, T, to: b.act.to.clone(), low: b.act.low, how });
   if (stat) {
-    if (up >= 0.8) R.move('mantle');
+    if (up >= 0.8)
+      R.move('mantle', A.entry === 'run' && up >= 1.6 ? 'wallup' : null); // feet up the face of a wall from a run: a wall run up
     else R.out.stat('stepUps');
   }
   if (L.surf?.compId) R.out.use(L.surf.compId);
@@ -520,6 +651,21 @@ function squareOn(R, dir, L) {
     return null;
   L.q = q;
   L.up = y - b.pos.y;
+  return d;
+}
+// Up a wall (a block) he goes square to its face, whatever slant he came at it from: the hands on its edge straight in front of him
+function squareToWall(R, dir, L) {
+  const b = R.body,
+    c = L.surf.c,
+    n = c.near(b.pos.x, b.pos.z, NEAR),
+    out = n.d - c.R;
+  if (out < 0.05) return null;
+  const d = new THREE.Vector3(-n.nx, 0, -n.nz);
+  if (d.x * dir.x + d.z * dir.z > 0.985 || d.x * dir.x + d.z * dir.z < 0.5) return null;
+  const q = new THREE.Vector3(b.pos.x + d.x * (out + 0.3), c.topMax, b.pos.z + d.z * (out + 0.3));
+  if (R.world.trunkAt(q) || R.world.overlapsAt(q, R.T.move.crawlH, (o) => o !== c)) return null;
+  L.q = q;
+  L.up = q.y - b.pos.y;
   return d;
 }
 // A round rock has no edge: up it on hands and toes, straight toward its crown, until it is flat enough to stand on (b.act.how 'slab')
@@ -720,6 +866,7 @@ export function stepAct(R, dt, w) {
   if (A.yaw !== undefined) face(R, A.yaw, dt);
   if (b.state === 'vault' && A.how) {
     vaultPath(A, u, b.pos);
+    b.pos.y = Math.max(b.pos.y, W.terrainY(b.pos.x, b.pos.z)); // over a log on a steep bank: the bank may rise above the arc
     b.vel.copy(A.vOut).multiplyScalar((A.k + 2 * (1 - A.k) * u) / Math.max(0.01, 2 - A.k));
   } else if (A.how === 'under') return stepUnder(R, b, A, u, w);
   else if (b.state === 'mantle' && A.how) {
@@ -788,12 +935,12 @@ export function stepAct(R, dt, w) {
       }
     } // out of it, but not by a leap
     const sup = W.support(b.pos.x, b.pos.z, b.pos.y + MOVE.stepUp, b.pos.y + MOVE.obsStep, SUP);
-    if (R.T.acts && sup.y < b.pos.y - R.T.ground.dropOff) {
+    if (R.T.acts && sup.y < b.pos.y - Math.min(R.T.ground.dropOff, 0.8 * hsp(b.vel) * dt + 0.01)) {
       b.act = null;
       R.toAir();
       b.fromJump = false;
       return;
-    } // rolled over an edge
+    } // rolled over an edge, or onto ground that falls away steeper than about 40 degrees: there a roll is a fall, it does not follow the ground
     const fall = Math.max(5, 1.2 * hsp(b.vel)) * dt;
     b.pos.y = R.T.acts ? b.pos.y + clamp(sup.y - b.pos.y, -fall, fall) : sup.y;
     b.surf = sup.surf;
@@ -954,7 +1101,7 @@ export function tryKick(R, gap = 0.6) {
     for (const c of R.world.obs) {
       if (isLow(c)) continue;
       const nn = c.near(b.pos.x, b.pos.z, NEAR);
-      if (nn.d > wide(c, nn) + gap + 0.04) continue;
+      if (nn.d > wide(c, nn) + (c.kind === 'block' ? Math.max(gap, 0.55) : gap) + 0.04) continue; // off a flat wall the leg reaches out to it
       const s = c.span(Math.max(0, nn.d - MOVE.bodyR - 0.4), nn);
       if (!s || b.pos.y > s[1] - 0.15) continue;
       n = { x: nn.nx, z: nn.nz };
@@ -967,6 +1114,11 @@ export function tryKick(R, gap = 0.6) {
     tz = b.vel.z - vn * n.z,
     out = C ? C.kickOut + Math.max(0, -vn) * C.kickOutV : 2.6 + Math.max(0, -vn) * 0.4,
     keep = C ? C.kickKeep : 0.9;
+  const ticked = !!b.tic,
+    facing = -(Math.sin(b.yaw) * n.x + Math.cos(b.yaw) * n.z); // 1: he looks straight at it
+  if (C?.styles && !ticked && src.kind === 'block' && facing > 0.8 && vn < 0.6)
+    return wallFlip(R, src, n, C.styles.wallflip);
+  if (C?.styles && ticked && alongWall(R, src, n, C.styles.wallrun)) return true; // nearly along a long wall at speed: a few steps on it
   if (C) {
     // a foot goes on it and pushes: that takes a moment (stepAir of js/move/athlete.js), and he turns to where it throws him
     const y = b.pos.y + 0.62,
@@ -1007,8 +1159,135 @@ export function tryKick(R, gap = 0.6) {
     b.peakY = b.pos.y;
     b.fromJump = true;
   }
-  R.emit('kick', { from: t ? 'trunk' : 'rock', dir: n });
-  R.move('kick');
+  R.emit('kick', { from: t ? 'trunk' : src.kind === 'block' ? 'wall' : 'rock', dir: n });
+  R.move('kick', C?.styles && (ticked || facing < 0.7) ? 'tictac' : null); // past its side, off one foot: a tic-tac
+  return true;
+}
+// ---- the wall run: met nearly along a long wall at a run, a tic-tac becomes two or three steps on its face, the body leaning out from it,
+// carried by the speed along it and a little up; then a push off it (Jump: at once). b.wallRun = { t, T, nx, nz (out of the wall), tx, tz
+// (along it), v (m/s along), step (s to the next foot), foot, src }. The steps are feet on the wall (b.kickAt, as a kick's), drawn by the figure
+function alongWall(R, src, n, F) {
+  const b = R.body,
+    sp = hsp(b.vel),
+    vn = b.vel.x * n.x + b.vel.z * n.z;
+  if (!F || (src.length ?? src.L) < F.minLong || sp < F.minSp || Math.abs(vn) > F.slant * sp) return false;
+  let tx = b.vel.x - vn * n.x,
+    tz = b.vel.z - vn * n.z;
+  const l = Math.hypot(tx, tz);
+  tx /= l;
+  tz /= l;
+  b.wallRun = {
+    t: 0,
+    T: F.T,
+    nx: n.x,
+    nz: n.z,
+    tx,
+    tz,
+    v: l * F.keep,
+    step: 0,
+    foot: footDown(b) === 'l' ? 'r' : 'l',
+    src,
+  };
+  b.vel.set(tx * l * F.keep, Math.max(b.vel.y, F.up), tz * l * F.keep);
+  b.yaw = Math.atan2(tx, tz);
+  b.spin = null;
+  b.tic = null;
+  b.kicks = (b.kicks || 0) + 1;
+  b.lastKick = src;
+  b.fromJump = true;
+  R.emit('kick', { from: 'wall', dir: n, run: true });
+  R.move('wallrun', 'wallrun');
+  return true;
+}
+// one step of the run on the wall (from js/move/athlete.js stepAir) → true while it goes on
+export function stepWallRun(R, dt, w, g) {
+  const b = R.body,
+    A = b.wallRun,
+    F = R.T.acts.styles.wallrun,
+    c = A.src;
+  A.t += dt;
+  b.vel.y -= g * F.grav * dt; // the feet on the wall hold some of him
+  b.vel.x = A.tx * A.v;
+  b.vel.z = A.tz * A.v;
+  b.pos.addScaledVector(b.vel, dt);
+  const m = c.near(b.pos.x, b.pos.z, NEAR),
+    out = m.d - wide(c, m),
+    off = m.u <= 0.01 || m.u >= 0.99 || out > F.gap + 0.3; // past its end
+  if (!off) {
+    b.pos.x += m.nx * (F.gap - out) * Math.min(1, 10 * dt);
+    b.pos.z += m.nz * (F.gap - out) * Math.min(1, 10 * dt);
+  } // as far from the face as a leg reaches
+  b.airT += dt;
+  b.peakY = Math.max(b.peakY, b.pos.y);
+  if ((A.step -= dt) <= 0 && !off && A.t < A.T - 0.05) {
+    A.step = F.stepT;
+    A.foot = A.foot === 'l' ? 'r' : 'l';
+    b.kickAt = {
+      t: 0,
+      x: b.pos.x - m.nx * out + A.tx * 0.25,
+      y: b.pos.y + 0.35,
+      z: b.pos.z - m.nz * out + A.tz * 0.25,
+      nx: m.nx,
+      nz: m.nz,
+      foot: A.foot,
+      ramp: 0.06,
+    };
+    R.emit('footstep', { foot: A.foot, speed: A.v, surface: 'block', state: 'air' });
+  }
+  if (b.kickAt && (b.kickAt.t += dt) > F.stepT) b.kickAt = null;
+  const top = c.topMax - 0.3,
+    ground = R.world.support(b.pos.x, b.pos.z, b.pos.y + 0.1, b.pos.y + 0.1, SUP).y;
+  if (b.pos.y > top) b.pos.y = top; // not over its top: that would be a climb
+  if (w.jump || A.t >= A.T || off || b.pos.y < ground + 0.25) {
+    // off it: a push out and on, as a tic-tac's
+    b.wallRun = null;
+    b.kickAt = null;
+    if (!off && b.pos.y > ground + 0.25) {
+      b.vel.set(A.tx * A.v * 0.92 + m.nx * F.out, F.offUp, A.tz * A.v * 0.92 + m.nz * F.out);
+      b.spin = Math.atan2(b.vel.x, b.vel.z);
+      R.emit('kick', { from: 'wall', dir: { x: m.nx, z: m.nz } });
+    }
+    return false;
+  }
+  return true;
+}
+// Jump at a wall he faces, in the air: a foot on it, he pushes up and back and turns over backward, and lands facing it (a wall flip).
+// The turn is an air trick (js/move/tricks.js reads b.trick, js/anim/tricks.js draws it); it begins once the foot has left the wall
+function wallFlip(R, src, n, F) {
+  const b = R.body,
+    m = src.near(b.pos.x, b.pos.z, NEAR),
+    k = Math.max(0, m.d - wide(src, m));
+  b.push = { t: 0, T: F.pushT, x0: b.vel.x, y0: b.vel.y, z0: b.vel.z, x1: n.x * F.out, y1: F.up, z1: n.z * F.out };
+  b.kickAt = { t: 0, x: b.pos.x - n.x * k, y: b.pos.y + 0.45, z: b.pos.z - n.z * k, nx: n.x, nz: n.z, foot: 'r' };
+  b.spin = null;
+  b.yaw = Math.atan2(-n.x, -n.z);
+  b.kicks = (b.kicks || 0) + 1;
+  b.lastKick = src;
+  b.peakY = b.pos.y;
+  b.fromJump = true;
+  b.tic = null;
+  b.takeoff = 'r';
+  b.both = false;
+  b.trick = {
+    kind: 'air',
+    slot: 2,
+    move: 'backflip',
+    label: 'Wall flip',
+    axis: 'pitch',
+    dir: -1,
+    t: -F.pushT - 0.1, // the feet are off the wall before he turns
+    dur: F.dur,
+    pitch: 0,
+    roll: 0,
+    spin: 0,
+    grab: 0,
+    flips: 1,
+    spins: 0,
+    chain: (b.trick?.chain || 0) + 1,
+    agl: 0,
+  };
+  R.emit('kick', { from: 'wall', dir: n, flip: true });
+  R.move('kick', 'wallflip');
   return true;
 }
 
@@ -1020,9 +1299,12 @@ export function tryGrabOrClimb(R, w, reachH, quiet = false) {
     MOVE = R.T.move,
     r = W.ropeInReach(b.pos, reachH);
   if (r) return grab(R, r.s);
+  const z = Zip && W.zipInReach?.(b.pos, reachH);
+  if (z) return Zip.startZip(R, z); // a zip line's cable (js/move/zip.js)
   const air = b.state === 'air',
     dir = wishDir(w, b.yaw);
   if (R.T.acts && W.limbNear && grabLimb(R, w, air, dir, reachH)) return true;
+  if (R.T.acts && !air && askSpin(R, dir)) return true; // running at something low: a spin vault or an underbar
   if (R.T.acts && !air && w.look == null && !squareTo(b, dir) && !W.nearTrunk(b.pos) && meant(R, dir)) {
     b.turnFor = { t: 0, what: 'action', yaw: yawOf(dir) };
     return true;
@@ -1033,6 +1315,7 @@ export function tryGrabOrClimb(R, w, reachH, quiet = false) {
   } // Action without the stick: he takes hold and hangs there
   if (tryMantle(R, dir, air ? 0.05 : 0.3, air ? MOVE.airMantleMax : MOVE.mantleMax)) return true; // a ledge in front: pull up onto it
   const t = W.nearTrunk(b.pos);
+  if (t?.t.face != null) t.ang = t.t.face; // a ladder is held from its outer side (js/treehouse/ways.js)
   if (t && W.real && R.T.acts && !holdOn(R, t)) {
     if (!quiet) R.emit('hint', { key: 'nothing' });
     return false;
@@ -1052,7 +1335,8 @@ export function tryGrabOrClimb(R, w, reachH, quiet = false) {
       b.climb.on = { u: 0, hop: up, vx: b.vel.x, vy: b.vel.y, vz: b.vel.z };
     }
     b.vel.set(0, 0, 0);
-    R.out.use(null, t.t.rec.id);
+    if (t.t.way) R.out.use(t.t.way);
+    else R.out.use(null, t.t.rec.id);
     R.emit('grab', { what: 'trunk', angle: t.ang });
     R.move('climb');
     return true;
@@ -1527,6 +1811,10 @@ function ontoLimb(R, c) {
 }
 
 // ---------------------------------------------------------------- on a trunk.  b.climb = { t: trunk, ang, y (above its base) }
+// A ladder or a fire pole (js/treehouse/ways.js) is climbed as a thin trunk: t.face holds him on the ladder's outer side, t.pole lets him
+// slide down
+const POLE_SLIDE = 3.4, // m/s down a fire pole, hands and knees round it
+  LADDER = 1.25; // rungs are this much quicker than bark
 // Taking hold: from where he is, with the speed he has, in to the bark. c.on = { u (0..1), T (s), hop (m up meanwhile), vx, vy, vz }
 function takeHold(b, c, t, at, rad) {
   const O = c.on,
@@ -1558,7 +1846,15 @@ export function stepClimb(R, dt, w) {
     c = b.climb,
     t = c.t,
     C = R.T.acts,
-    sp = (w.run ? (MOVE.climbFast ?? MOVE.climb * 1.4) : MOVE.climb) / Math.sqrt(Math.max(0.4, R.gf));
+    sp =
+      (t.pole && w.y < -0.2
+        ? POLE_SLIDE // down a fire pole he slides
+        : t.way
+          ? (MOVE.climbFast ?? MOVE.climb * 1.4) * LADDER // rungs are quicker than bark
+          : w.run
+            ? (MOVE.climbFast ?? MOVE.climb * 1.4)
+            : MOVE.climb) / Math.sqrt(Math.max(0.4, R.gf)),
+    held = t.face != null; // a ladder: he stays on its outer side
   if (c.on) {
     const O = c.on;
     O.T ??= clamp(0.1 + 0.36 * Math.max(0, (W.nearTrunk(b.pos, 1.5)?.gap ?? 0.5) - MOVE.bodyR), 0.16, 0.26);
@@ -1570,7 +1866,14 @@ export function stepClimb(R, dt, w) {
     round = C && W.real;
   if (round) {
     const r0 = bole(t, Math.min(c.y + 1, t.top), BOLE).r + MOVE.bodyR + 0.04;
-    stepRound(R, dt, c, clamp(c.y + w.y * sp * dt, 0, most) - c.y, (-w.x * C.shimmy * dt) / Math.max(0.35, r0), w);
+    stepRound(
+      R,
+      dt,
+      c,
+      clamp(c.y + w.y * sp * dt, 0, most) - c.y,
+      held ? 0 : (-w.x * C.shimmy * dt) / Math.max(0.35, r0),
+      w,
+    );
   } else c.y = clamp(c.y + w.y * sp * dt, 0, most);
   if (round && w.y > 0.2 && c.shut > 0.25) {
     c.shut = 0;
@@ -1581,7 +1884,7 @@ export function stepClimb(R, dt, w) {
   }
   const at = bole(t, Math.min(c.y + 1, t.top), BOLE),
     rad = at.r + MOVE.bodyR + 0.04; // a trunk of the forest leans
-  if (!round) c.ang += (w.x * (C ? -C.shimmy : 1.45) * dt) / Math.max(0.35, rad); // facing the trunk, his right is the way the angle falls (legacy has it the wrong way round)
+  if (!round && !held) c.ang += (w.x * (C ? -C.shimmy : 1.45) * dt) / Math.max(0.35, rad); // facing the trunk, his right is the way the angle falls (legacy has it the wrong way round)
   if (c.on) takeHold(b, c, t, at, rad);
   else b.pos.set(at.x + Math.cos(c.ang) * rad, t.base + c.y, at.z + Math.sin(c.ang) * rad);
   if (C) b.pos.y = Math.max(b.pos.y, W.terrainY(b.pos.x, b.pos.z)); // on a hill the ground is higher on one side of the tree
@@ -1591,16 +1894,17 @@ export function stepClimb(R, dt, w) {
     ? (((Math.abs(w.y) * sp) / 0.55) * Math.PI + Math.abs(w.x) * 2.2) * dt
     : (Math.abs(w.y) * 5.2 + Math.abs(w.x) * 2.2) * dt; // with acts: 55 cm a reach
   R.out.statMax('maxClimb', c.y);
-  const out = new THREE.Vector3(Math.cos(c.ang), 0, Math.sin(c.ang));
+  const out = new THREE.Vector3(Math.cos(c.ang), 0, Math.sin(c.ang)),
+    onto = held ? out.clone().negate() : out; // off the top of a ladder he steps forward, onto the floor it leans on
   if (w.y > 0.2 && C)
     for (const s of W.surfs) {
       // boards over his head: there is no way through them, only round the edge
       const h = s.kind === 'floor' ? W.surfY(s, b.pos.x, b.pos.z) : null;
       if (h != null && h > b.pos.y + 0.6 && h <= b.pos.y + C.underAt && goUnder(R, s, h)) return;
     }
-  if (w.y < -0.2 && C)
+  if (w.y < -0.2 && C && !(t.way && c.on))
     for (const s of W.surfs) {
-      // down onto boards: they bear him, he does not go through them
+      // down onto boards: they bear him, he does not go through them (not while he swings onto a ladder or a pole from them)
       const h = s.kind === 'floor' || s.kind === 'span' ? W.surfY(s, b.pos.x, b.pos.z) : null;
       if (h == null || b.pos.y > h + 0.03 || b.pos.y < h - 0.2) continue;
       b.pos.y = h;
@@ -1616,11 +1920,11 @@ export function stepClimb(R, dt, w) {
     // step onto a floor, net or line within reach above the feet
     for (const s of W.surfs) {
       if (C && s === c.from) continue; // the one he climbs away from
-      for (const q of W.mantlePoints(s, b.pos, out)) {
+      for (const q of W.mantlePoints(s, b.pos, onto)) {
         const h = W.surfY(s, q.x, q.z);
         if (h != null && h > b.pos.y - 0.1 && h <= b.pos.y + 1.5 && C) {
           const d = q.clone().sub(b.pos).setY(0);
-          if (d.lengthSq() < 1e-4) d.copy(out);
+          if (d.lengthSq() < 1e-4) d.copy(onto);
           if (!mantleBy(R, d.normalize(), { up: h - b.pos.y, q: q.clone().setY(h), surf: s }, false)) continue;
           R.out.stat('mantles');
           R.emit('release', { what: 'trunk', how: 'floor', speed: 0 });
@@ -1675,6 +1979,7 @@ export function stepClimb(R, dt, w) {
 }
 
 // ---------------------------------------------------------------- on a rope.  b.swing = { sim: SwingSim, geo, s: the world's swing, t, groundT }
+export const grabRope = (R, s) => grab(R, s); // for who hands him a rope himself: the catch bar of the flying trapeze (js/move/circus.js)
 function grab(R, s) {
   const b = R.body,
     MOVE = R.T.move,
@@ -1722,7 +2027,7 @@ export function stepSwing(R, dt, w, g) {
   let k = Math.round(dt / SIM_DT);
   while (k-- > 0) {
     sim.step(SIM_DT, w.pump);
-    if (w.pump) pumpAssist(sim, SIM_DT, g);
+    if (w.pump) pumpAssist(sim, SIM_DT, g, S.s.pump); // a giant swing pumps harder (js/move/circus.js)
   }
   S.t += dt;
   R.out.statMax('maxSwingDeg', (Math.abs(sim.live.theta) * 180) / Math.PI);
@@ -1747,6 +2052,13 @@ export function stepSwing(R, dt, w, g) {
   b.pos.copy(at);
   S.groundT = sim.bodyGround ? S.groundT + dt : 0;
   if (w.action || w.jump || S.groundT > 1.2) letGo(R);
+  else if (S.s.tarzan && (b.pos.x - S.geo.O.x) * S.geo.s.x + (b.pos.z - S.geo.O.z) * S.geo.s.z > 1) {
+    const y = R.world.floorAt?.(b.pos.x, b.pos.z, b.pos.y + 0.6);
+    if (y != null && b.pos.y - y < 0.3) {
+      letGo(R); // a Tarzan rope: his feet come down on the floor on the far side, up onto it if they come in a little low
+      b.pos.y = Math.max(b.pos.y, y + 0.02);
+    }
+  }
 }
 function letGo(R) {
   const b = R.body,
@@ -1767,8 +2079,9 @@ function letGo(R) {
   b.yaw = Math.atan2(S.geo.s.x * Math.sign(vx || 1), S.geo.s.z * Math.sign(vx || 1));
   R.toAir();
   b.swing = null;
+  b.swungFrom = S.s; // the flying trapeze knows which bar he flew from (js/move/circus.js)
   b.letGoAt = feet.clone();
-  b.fromJump = true;
+  b.fromJump = !(S.s.own || S.s.tarzan); // off a trapeze, the giant swing or a Tarzan rope he flies on as thrown: no stop in the air
   const sup = R.world.support(b.pos.x, b.pos.z, b.pos.y + 0.05);
   if (b.pos.y < sup.y) b.pos.y = sup.y;
   R.out.stat('letGos');

@@ -1,7 +1,10 @@
 // Everything of a close tree that takes time and needs no graphics card, in one go: node, a worker (worker.js) or the page itself.
 //   buildCloseTree({ seed, kind, height, at, groundAt | ground, limbs, coarse }) → { tree (grow.js), bark (Bark.save), skin (skin.js), leafCells, twigCells, noise, ms }
 // limbs given: those are dressed (dress.js sprout) instead of growing a tree. ground: { x, z, size, n, y } a small grid of heights, for the worker
+// forest: trees of the forest's plan (js/world/forest/wood.js): their trunks and thick limbs go into the Bark after the tree's own (wood), not into its picture:
+// the forest draws them itself. A body runs on all of it as one (the squirrel, js/move/squirrel-stage.js)
 import { growCloseTree } from './grow.js';
+import { forestWood } from '../forest/wood.js';
 import { Bark } from './bark.js';
 import { buildSkin } from './skin.js';
 import { dress, sprout, LEAF, TWIG } from './dress.js';
@@ -44,8 +47,11 @@ export function buildCloseTree(o) {
     if (o.coarse) tree.limbs = limbs.filter((l) => !l.thin);
     else for (const l of limbs) l.thin = undefined;
   } else tree = growCloseTree({ ...o, groundAt: o.groundAt || (o.ground ? heights(o.ground) : undefined) });
+  const wood = o.forest?.length ? forestWood(o.forest) : null,
+    all = wood ? tree.limbs.concat(wood) : tree.limbs;
+  if (wood) all.forEach((l, i) => (l.id ??= i));
   const t1 = now(),
-    bark = new Bark(tree.limbs, { marks: tree.marks, lump: K.lump }),
+    bark = new Bark(all, { marks: tree.marks, lump: K.lump }),
     t2 = now(),
     skin = buildSkin(tree, bark, { coarse: !!o.coarse }),
     t3 = now();
@@ -55,6 +61,7 @@ export function buildCloseTree(o) {
     t4 = now();
   return {
     tree,
+    wood,
     bark: bark.save(),
     skin,
     leafCells,

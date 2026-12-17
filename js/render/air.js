@@ -93,6 +93,7 @@ export const AIR = {
   uNsSky: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector3()) }, // the sky's light on a surface facing +x -x +y -y +z -z (sky-colours.js), for dull things and leaves
   uNsHaze: { value: new THREE.Color(0x9fb6c4) },
   uNsHazeSun: { value: new THREE.Color(0xffe2b0) },
+  uNsCloud: { value: new THREE.Vector4(0, 0, 0, 0) }, // the weather's clouds in the sky (sky-dome.js): how many, how dark, lightning
 };
 
 // fn bound as a hook on one material
@@ -182,8 +183,10 @@ export function installAir(sat = null) {
   if (sat !== null) AIR.uNsTone.value = toneTable(sat);
   const C = THREE.ShaderChunk,
     put = (chunk, from, to) => {
-      if (!C[chunk].includes(from))
+      if (!C[chunk]?.includes(from))
         throw new Error(`air: ${chunk} of three.js r${THREE.REVISION} has no "${from.slice(0, 40)}"`);
+      if (C[chunk].indexOf(from) !== C[chunk].lastIndexOf(from))
+        throw new Error(`air: ambiguous patch in ${chunk}: ${from}`);
       C[chunk] = C[chunk].replace(from, () => to);
     };
   C.common += UNIFORMS;
@@ -291,7 +294,7 @@ float nsSun( float real, vec3 c ) {          // real = the shadow map's answer, 
 		nsSunLight += directLight.color;`,
   );
   // dull things (leaves, bark, dry ground) do not mirror the sky: that look-up is left out for them, and leaves, which are
-  // drawn over each other many times, ask the shadow map once instead of sixteen times
+  // drawn over each other many times, ask the shadow map once instead of five times
   put(
     'lights_fragment_maps',
     '#if defined( USE_ENVMAP ) && defined( RE_IndirectSpecular )',
@@ -302,11 +305,18 @@ float nsSun( float real, vec3 c ) {          // real = the shadow map's answer, 
     'iblIrradiance += getIBLIrradiance( geometryNormal );',
     '#ifdef NS_MATTE\n\t\t\tiblIrradiance += PI * nsSkyOn( normalize( ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz ) );\n\t\t#else\n\t\t\tiblIrradiance += getIBLIrradiance( geometryNormal );\n\t\t#endif',
   ); // six colours instead of the picture: these cover most of the screen, many times over
+  // Keep r187's initialized shadow and single return. An early return inside
+  // the frustum test trips ANGLE's uninitialized return warning on D3D.
+  const pcf = 'vec2 radius = shadowRadius * texelSize;';
   put(
     'shadowmap_pars_fragment',
-    '#if defined( SHADOWMAP_TYPE_PCF )',
-    '#if defined( NS_LEAF )\n\t\t\tshadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );\n\t\t#elif defined( SHADOWMAP_TYPE_PCF )',
+    pcf,
+    `#ifdef NS_LEAF
+      shadow = texture( shadowMap, shadowCoord.xyz );
+    #else
+    ${pcf}`,
   );
+  put('shadowmap_pars_fragment', ') * 0.2;', ') * 0.2;\n#endif');
   C.lights_fragment_maps += `
 #if defined( RE_IndirectDiffuse )
   { vec3 nsDim = uNsShadeRect.z > 0.0 ? mix( uNsShade.y * vec3( 0.98, 1.10, 0.66 ), vec3( 1.0 ), nsOpen ) : vec3( 1.0 ); nsDim *= 1.0 + uNsSkyLight;

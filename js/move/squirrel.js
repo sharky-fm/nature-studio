@@ -1,6 +1,6 @@
 // The squirrel: how he moves, 120 steps a second. Rules only: no DOM, no meshes, runs in plain node, the same run every time. Hung into js/move/rules.js with one line.
 //
-//   R.squirrel = new Squirrel({ bark, ground, water, trunks, trunkAt, home, acorns });  R.squirrel.begin(R, place, way)      (js/move/squirrel-mode.js, tests/squirrel-rig.mjs)
+//   R.squirrel = new Squirrel({ bark, ground, water, trunks, trunkAt, home, acorns, roam });  R.squirrel.begin(R, place, way)      (js/move/squirrel-mode.js, tests/squirrel-rig.mjs)
 // He is a place on the skin (c; squirrel-skin.js: wood, ground and trunks as one surface), a direction along it (dir) and a speed (v). Everything else hangs on these:
 //   the place   is walked along the skin and never leaves it. up, face and lift are smoothed (squirrel-body.js), for the skin turns sharply in crotches
 //   the stick   is read against the picture when it is pushed, and then carried along with the skin (want): so "up" goes on meaning the same way round a trunk, over a fork and under a limb,
@@ -75,9 +75,10 @@ const landing = () => ({
 });
 
 export class Squirrel {
-  constructor({ bark, ground, water = null, trunks = null, trunkAt = null, home = null, acorns = [] }) {
+  constructor({ bark, ground, water = null, trunks = null, trunkAt = null, home = null, acorns = [], roam = null }) {
     const S = (this.S = new Skin({ bark, ground, water, trunks, trunkAt, home }));
     this.home = home;
+    this.roam = roam || RUN.home; // m from his tree: from here he turns round by himself, beyond this he does not go
     this.leaps = new Leaps(S);
     this.gait = new Gait(S);
     this.acorns = acorns;
@@ -352,7 +353,7 @@ export class Squirrel {
       c.r > 0.1 &&
       Math.abs(n.y) < 0.6 &&
       Math.abs(this.want.y) < 0.4 &&
-      (c.limb === 0 || this.S.limbs[c.limb].part === 'root')
+      (c.limb === 0 || this.S.limbs[c.limb].bole || this.S.limbs[c.limb].part === 'root')
         ? c.y
         : null;
   }
@@ -784,12 +785,12 @@ export class Squirrel {
           toward(K, P, Math.acos(clamp(dot(K, P), -1, 1)) * 3.2 * k * dt); // the road bends, and what the stick means bends with it
         }
       }
-      if (tree && c.limb !== 0 && !root) this.level = null;
+      if (tree && c.limb !== 0 && !S.limbs[c.limb].bole && !root) this.level = null;
       if (tree && this.level !== null && this.take < 0 && !meets) {
         // round the trunk: over or under what grows out of it, whichever is nearer, and at his height again
         let hi = this.level,
           lo = hi;
-        const kids = c.limb === 0 ? S.kids(0) : NONE;
+        const kids = c.limb === 0 || S.limbs[c.limb].bole ? S.kids(c.limb) : NONE; // the oak's trunk, or a trunk of the forest (js/world/forest/wood.js)
         for (let t = 0; t < 4; t++)
           for (let i = 0; i < kids.length; i++) {
             const k = kids[i];
@@ -829,7 +830,7 @@ export class Squirrel {
       const x = c.x - this.home.x,
         z = c.z - this.home.z,
         d = Math.sqrt(x * x + z * z),
-        k = smooth(RUN.home[0], RUN.home[1], d),
+        k = smooth(this.roam[0], this.roam[1], d),
         o = d > 1 ? (W.x * x + W.z * z) / d : 0;
       if (k > 0 && o > 0) {
         W.x -= (x / d) * o * k * 1.02;

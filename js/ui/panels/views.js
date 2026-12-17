@@ -225,7 +225,7 @@ const whereIs = (t) =>
 export function placeView(scanned) {
   const pairs = ctx.site.hammocks;
   return `<h2>${esc(ctx.site.title)}</h2><p class="dim">${esc(whereIs(ctx.site.park.where))}</p>
-    <div class="starts"><button id="qsDemo">${I.run}<span>Run the demo course</span></button><button id="qsDesign">${I.sparkle}<span>Design something for me</span></button><button id="qsEco">${I.folder}<span>Open a design by Eco</span></button><button id="qsHelp">${I.help}<span>How to look around</span></button></div>
+    <div class="starts"><button id="qsDemo">${I.run}<span>Run the demo course</span></button><button id="qsDesign">${I.sparkle}<span>Design something for me</span></button><button id="qsEco">${I.folder}<span>Open a design by Eco</span></button><button id="qsHelp">${I.help}<span>How to look around</span></button>${globalThis.treehouse ? `<button id="thLaunch">${I.platform}<span>Build a treehouse</span></button>` : ''}</div>
     <h3>Trees to build on <small>best for a swing first</small></h3>
     <table class="list"><thead><tr><th></th><th class="n">Height, m</th><th class="n">Crown, m</th><th class="n">Limbs seen</th></tr></thead><tbody>${scanned.map((r) => `<tr data-id="${r.id}"><td class="k">${r.rank}</td><td class="n">${fmt(r.H, 0)}</td><td class="n">${fmt(r.cw, 0)}</td><td class="n">${(r.tf.limbs || []).length}</td></tr>`).join('')}</tbody></table>
     <h3>Pairs for a hammock <small>${pairs.length} found</small></h3>

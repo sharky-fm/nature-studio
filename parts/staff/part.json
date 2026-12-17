@@ -1,0 +1,31 @@
+{
+  "what": "A wooden staff: vault on it, spin it, plant it and flip off it; both hands on it, its tip on the ground.",
+  "entries": [
+    "js/move/staff.js",
+    "js/anim/staff.js",
+    "js/anim/staff-look.js"
+  ],
+  "assets": [
+    "assets/character/athlete.json"
+  ],
+  "files": [
+    "js/anim/hands.js",
+    "js/anim/ik.js",
+    "js/anim/quat.js",
+    "js/anim/skeleton.js",
+    "js/anim/staff-look.js",
+    "js/anim/staff.js",
+    "js/clock.js",
+    "js/move/common.js",
+    "js/move/staff-host.js",
+    "js/move/staff.js",
+    "js/move/tuning.js",
+    "js/render/hooks.js",
+    "js/render/materials.js",
+    "js/render/shadows.js",
+    "parts/staff/example.js",
+    "parts/staff/host.js",
+    "vendor/three.core.js",
+    "vendor/three.module.js"
+  ]
+}

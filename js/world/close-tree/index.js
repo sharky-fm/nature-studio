@@ -1,6 +1,7 @@
 // Trees that hold up from a squirrel's eye (swarm/gibbon/CLOSE-TREES.md). README.md in this folder says how it all hangs together.
 //
-//   const T = await openCloseTree({ seed, kind: 'oak' | 'beech' | 'tulip', height, at, groundAt })      grown in a worker, drawn, and to be asked:
+//   const T = await openCloseTree({ seed, kind: 'oak' | 'beech' | 'tulip', height, at, groundAt, forest })      grown in a worker, drawn, and to be asked:
+//     (forest: trees of the forest's plan whose trunks and thick limbs go into T.bark after the tree's own; T.wood is that list: js/world/forest/wood.js)
 //     T.tree     the plain data: limbs (for js/move/limbs.js), twigs, leaves, anchors ...
 //     T.bark     Bark: project, walk, ray, near (bark.js)
 //     T.group    to put into the scene;  T.focus(p, reach) where he is;  T.push(i, p, r, strength) what moves through the leaves;  T.update(camera, dt) before every picture;  T.dispose()
@@ -43,9 +44,9 @@ function inWorker(o) {
 }
 async function open(o, opt) {
   const R = await inWorker(o),
-    bark = new Bark(R.tree.limbs, { made: R.bark }),
+    bark = new Bark(R.wood ? R.tree.limbs.concat(R.wood) : R.tree.limbs, { made: R.bark }),
     D = await drawCloseTree(R, opt);
-  return Object.assign(D, { tree: R.tree, bark, ms: R.ms });
+  return Object.assign(D, { tree: R.tree, bark, wood: R.wood || null, ms: R.ms });
 }
 
 export function openCloseTree({
@@ -56,6 +57,7 @@ export function openCloseTree({
   groundAt = null,
   sun = null,
   coarse = false,
+  forest = null,
   ...opt
 } = {}) {
   let ground = null;
@@ -67,7 +69,7 @@ export function openCloseTree({
       for (let i = 0; i < n; i++) ground.y[k * n + i] = groundAt(ground.x + i * size, ground.z + k * size);
   }
   return open(
-    { seed, kind, height, at: { x: at.x, y: at.y, z: at.z }, ground, sun, coarse },
+    { seed, kind, height, at: { x: at.x, y: at.y, z: at.z }, ground, sun, coarse, forest },
     { groundY: at.y, ...opt },
   );
 }

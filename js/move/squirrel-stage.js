@@ -16,7 +16,7 @@ import { LOD } from '../world/forest/index.js';
 import { Squirrel } from './squirrel.js';
 import { SquirrelView, VIEW } from './squirrel-view.js';
 import { TIME } from './squirrel-tune.js';
-import { placeOf, acornsOf, waterOf, ROOM, TREE } from './squirrel-place.js';
+import { placeOf, acornsOf, waterOf, patchOf, ROOM, PATCH, TREE } from './squirrel-place.js';
 import './squirrel-plain.js';
 
 const FLY = 2.1,
@@ -33,10 +33,12 @@ const touch = () => document.documentElement.classList.contains('touch'),
 
 export async function growTree(site) {
   const at = placeOf(site);
+  if (!ctx.forest && ctx.forestReady) await ctx.forestReady.catch(() => null); // its trees go into his wood: wait for them
   const tier = tierOf(quality.tier);
   return openCloseTree({
     ...TREE,
     at,
+    forest: patchOf(ctx.forest?.plan?.trees, at), // the trees round it: he climbs them too
     groundAt: (x, z) => site.groundAtWorld(x, z),
     ...tier,
     leaves: Math.min(tier.leaves, 0.8),
@@ -227,16 +229,19 @@ export class Stage {
         const y = site.groundAtWorld(x, z);
         return W.real ? Math.max(y, W.support(x, z, y + 0.9).y) : y;
       },
-      tree = T.tree;
+      tree = T.tree,
+      mine = new Set((T.wood || []).map((l) => l.tree)); // the forest's trees that are in his wood: not as plain trunks once more
     const me = (this.me = new Squirrel({
       bark: T.bark,
       ground,
       water: waterOf(site),
       home: tree.at,
       trunks: F?.near
-        ? (x, z, r) => F.near(x, z, r).filter((t) => Math.hypot(t.x - tree.at.x, t.z - tree.at.z) >= ROOM)
+        ? (x, z, r) =>
+            F.near(x, z, r).filter((t) => Math.hypot(t.x - tree.at.x, t.z - tree.at.z) >= ROOM && !mine.has(t.id))
         : null,
       trunkAt: F?.at ? (t, h, o) => F.at(t, h, o) : null,
+      roam: T.wood?.length ? [PATCH - 6, PATCH] : null, // with the forest's trees round his tree he may go out to the last of them
     }));
     me.acorns = acornsOf(me.S, tree, TREE.seed);
     me.asleep = true;

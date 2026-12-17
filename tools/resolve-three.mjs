@@ -35,7 +35,7 @@ function readImportMap() {
 }
 const MAP = readImportMap();
 
-// 'three' -> file:///.../vendor/three.module.min.js ; 'three/addons/x/Y.js' -> file:///.../vendor/addons/x/Y.js ;
+// 'three' -> file:///.../vendor/three.module.js ; 'three/addons/x/Y.js' -> file:///.../vendor/addons/x/Y.js ;
 // anything else -> null. Same rule as a browser import map: an exact key, or the longest key that ends in '/'.
 export function resolveThree(specifier) {
   let best = null;

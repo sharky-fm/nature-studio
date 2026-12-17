@@ -12,6 +12,18 @@ export const ICONS = {
   bridge: S('<path d="M3 8v10M21 8v10M3 10c5 4 13 4 18 0M3 14c5 3 13 3 18 0M8 12v3M12 13v3M16 12v3"/>'),
   portaledge: S('<path d="M12 3v4M12 7l-6 5M12 7l6 5M5 12h14v3H5z"/>'),
   cabin: S('<path d="M3 11l9-7 9 7M6 10v9h12v-9M10 19v-5h4v5"/>'),
+  // ways up and down, and the starting designs (2026-12-17)
+  ladder: S('<path d="M8 3v18M16 3v18M8 7h8M8 11h8M8 15h8M8 19h8"/>'),
+  stair: S('<path d="M12 3v18M12 6c5 0 7 2 7 4M12 10c-5 0-7 2-7 4M12 14c5 0 7 2 7 4"/>'),
+  slide: S('<path d="M5 4h4v4c3 0 4 4 7 8l4 4M5 4v16M9 8l-4 0"/>'),
+  pole: S('<path d="M12 3v18M7 4h5M4 20h16"/>'),
+  // the high ropes (2026-12-17)
+  zipline: S('<path d="M3 5l18 6M3 3v18M21 9v12M12 8v3M9.5 11h5l-1 6h-3z"/>'),
+  tarzan: S('<path d="M3 4h18M4 4v17M20 4v17M12 4l-4 11M6.5 15h3"/>'),
+  highropes: S('<path d="M5 21V5M19 21V5M5 9h14M5 15h14M9 9l1 6M14 9l-1 6"/>'),
+  classic: S('<path d="M12 21v-9M5 12l7-6 7 6M7 11v6h10v-6M16 17v4"/>'),
+  village: S('<path d="M5 21v-8M12 21v-8M19 21v-8M2 13h6M9 13h6M16 13h6M8 14c1 1 0 1 1 0M15 14c1 1 0 1 1 0"/>'),
+  nest: S('<path d="M12 21V7M8 7h8l-1 3H9zM12 3v4M9 21h6"/>'),
 
   // Parkour obstacles
   log: S(
@@ -20,6 +32,28 @@ export const ICONS = {
   boulder: S('<path d="M4 18l2-7 5-4 6 2 3 5-1 4H4z"/><path d="M11 7l2 5 4 2"/>'),
   stump: S('<ellipse cx="12" cy="9" rx="6" ry="2.2"/><path d="M6 9l-1.5 9h15L18 9"/><path d="M10 9c0 .5 4 .5 4 0"/>'),
   branch: S('<path d="M3 10h18M6 10v8M18 10v8M10 10c1-2.5 3-2.5 4 0M14 10c1-2 2.5-2 3 0"/>'),
+  block: S('<path d="M3 9h18v10H3zM3 14h18M8 9v5M14 9v5M11 14v5M17 14v5"/>'),
+
+  // Plants & local trees
+  plantTree: S(
+    '<path d="M12 20v-7"/><circle cx="12" cy="9" r="5"/><path d="M7.5 11.5a3.5 3.5 0 0 1 1-6.5M16.5 11.5a3.5 3.5 0 0 0-1-6.5"/>',
+  ),
+  plantConifer: S('<path d="M12 20v-4M12 3l-5 6h2.5L5.5 14h3L5 18h14l-3.5-4h3l-4-5H17l-5-6z"/>'),
+  plantBloom: S(
+    '<path d="M12 20v-6"/><circle cx="12" cy="9" r="2.2"/><path d="M12 4.5v2M12 11.5v2M7.5 9h2M14.5 9h2M8.8 5.8l1.4 1.4M13.8 10.8l1.4 1.4M15.2 5.8l-1.4 1.4M10.2 10.8l-1.4 1.4"/>',
+  ),
+  plantShrub: S(
+    '<path d="M6 19h12M12 19v-5M8 19l-1-4M16 19l1-4"/><path d="M5.5 14.5a3.5 3.5 0 0 1 2.2-6 4 4 0 0 1 8.6 0 3.5 3.5 0 0 1 2.2 6z"/>',
+  ),
+  plantFern: S(
+    '<path d="M12 20c0-6 2-11 6-15M12 20c0-6-2-11-6-15M12 20V7"/><path d="M12 14l4-2M12 11l3.5-2M12 14l-4-2M12 11l-3.5-2"/>',
+  ),
+  plantFlower: S(
+    '<path d="M12 20v-8M12 15c-2.5-.5-4.5-2-5-4M12 16c2.5-.5 4.5-2 5-4"/><circle cx="12" cy="8" r="2"/><path d="M12 3.5c1.5 1 1.5 2.5 0 2.5s-1.5-1.5 0-2.5zM16.5 8c-1 1.5-2.5 1.5-2.5 0s1.5-1.5 2.5 0zM7.5 8c1 1.5 2.5 1.5 2.5 0s-1.5-1.5-2.5 0z"/>',
+  ),
+  plantFungi: S(
+    '<path d="M10 19v-5M14 19v-5M5 14c0-4.2 3.1-7.5 7-7.5s7 3.3 7 7.5H5z"/><path d="M9 11h.01M14 10h.01" stroke-width="2.4"/>',
+  ),
 
   // Course
   start: S(

@@ -1,0 +1,36 @@
+{
+  "what": "Every move in one list: sorted by kind and source, searched, liked on the device, and played slowly, mirrored, in a chain.",
+  "entries": [
+    "js/library/catalogue.js",
+    "js/library/kinds.js",
+    "js/library/player.js",
+    "js/library/favourites.js",
+    "js/library/pose.js"
+  ],
+  "assets": [
+    "assets/character/athlete.json",
+    "assets/anim/athlete-clips.glb",
+    "assets/anim/clips.json",
+    "assets/anim/m2m-clips.glb",
+    "assets/anim/m2m-clips.json",
+    "assets/anim/LICENSE-clips.txt",
+    "assets/break/break.glb",
+    "assets/break/break.json",
+    "assets/break/SOURCES.json"
+  ],
+  "files": [
+    "js/anim/clips.js",
+    "js/anim/quat.js",
+    "js/anim/skeleton.js",
+    "js/library/catalogue.js",
+    "js/library/favourites.js",
+    "js/library/kinds.js",
+    "js/library/player.js",
+    "js/library/pose.js",
+    "js/move/break-book.js",
+    "parts/library/example.js",
+    "parts/library/host.js",
+    "vendor/three.core.js",
+    "vendor/three.module.js"
+  ]
+}

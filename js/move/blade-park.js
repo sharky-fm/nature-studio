@@ -18,6 +18,55 @@ const PLACES = {
     },
     { kind: 'rail', at: [140.1, 222.8], yaw: -2.2143, long: 5.2, h: 0.36 },
   ],
+  // Ski Hill & High Ropes: 4 downhill kickers/tabletops + 2 long grind rails aligned straight downhill (yaw: 0 -> +Z)
+  'ski-hill': [
+    {
+      kind: 'ramp',
+      at: [0, -96],
+      yaw: 0,
+      wide: 4.6,
+      parts: [
+        [4.0, 1.35, 'up'],
+        [4.0, 1.35],
+        [5.5, 0, 'down'],
+      ],
+    },
+    { kind: 'rail', at: [-5.5, -38], yaw: 0, long: 18.0, h: 0.42 },
+    {
+      kind: 'ramp',
+      at: [2.5, 10],
+      yaw: 0,
+      wide: 5.0,
+      parts: [
+        [4.5, 1.85, 'up'],
+        [2.5, 1.85],
+        [6.5, 0, 'down'],
+      ],
+    },
+    { kind: 'rail', at: [5.5, 58], yaw: 0, long: 20.0, h: 0.44 },
+    {
+      kind: 'ramp',
+      at: [-2.0, 98],
+      yaw: 0,
+      wide: 4.8,
+      parts: [
+        [3.8, 1.5, 'up'],
+        [4.2, 1.5],
+        [6.0, 0, 'down'],
+      ],
+    },
+    {
+      kind: 'ramp',
+      at: [0, 152],
+      yaw: 0,
+      wide: 4.4,
+      parts: [
+        [3.2, 1.15, 'up'],
+        [3.0, 1.15],
+        [4.5, 0, 'down'],
+      ],
+    },
+  ],
 };
 const TOP = {};
 export function parkFor(name, groundAt) {

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The move library, by itself</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #d6ddd8; font: 15px/1.4 system-ui, sans-serif; color: #1c2a24; }
+  #lib { position: fixed; right: 12px; top: 12px; bottom: 12px; width: min(330px, calc(100vw - 24px)); display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: #f4f7f2e6; box-sizing: border-box; }
+  #lib input, #lib select, #lib button { font: inherit; min-height: 40px; }
+  #list { flex: 1; overflow: auto; margin: 0; padding: 0; list-style: none; }
+  #list li { display: flex; gap: 4px; margin-bottom: 4px; }
+  #list li button:first-child { flex: 1; text-align: left; }
+  #list small { color: #5d6b63; }
+  button[aria-pressed=true] { background: #f0c35a; }
+  @media (max-width: 600px) { #lib { top: auto; height: 46%; } }
+</style>
+<!-- The only two names the code asks for without a path. Any three.js from r170 on should do. -->
+<script type="importmap">{"imports":{"three":"../../vendor/three.module.js","three/addons/":"../../vendor/addons/"}}</script>
+</head>
+<body>
+<div id="lib">
+  <input id="find" type="search" placeholder="Search moves" aria-label="Search moves">
+  <select id="cat" aria-label="Kind of move"></select>
+  <div><button id="favs" aria-pressed="false">Liked only</button> <button id="pause">Play or stop</button> <button id="mirror" aria-pressed="false">Mirror</button>
+    <select id="speed" aria-label="Speed"><option value="0.25">0.25x</option><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="2">2x</option></select></div>
+  <ul id="list"></ul>
+</div>
+<script type="module" src="./example.js"></script>
+</body>
+</html>

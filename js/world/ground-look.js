@@ -140,7 +140,7 @@ export function groundMaterial(maps, photo = null) {
       sh,
       'fragment',
       'lights_physical_fragment',
-      'material.specularColor *= mix( 0.45, 1.0, wet ); material.specularF90 = mix( 0.15, 1.0, wet );',
+      'material.specularColor *= mix( 0.45, 1.0, wet ); material.specularColorBlended = material.specularColor; material.specularF90 = mix( 0.15, 1.0, wet );',
     ); // dry ground has no sheen
     injectAfter(sh, 'fragment', 'lights_fragment_end', 'reflectedLight.indirectDiffuse *= gAo;');
   });

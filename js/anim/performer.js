@@ -29,6 +29,10 @@ import { qmul, qrot, qaxis, qpart, qlerp, clamp, smooth, ramp, wrap, lerp } from
 import { Layers } from './layers/index.js';
 import { bole } from '../move/world.js';
 import { climbPose } from './climb-pose.js';
+import { skydivePose, applyAirTrick } from './tricks.js';
+import { swimPose } from './swim.js';
+import { chutePose } from './chute.js';
+const ZIP_POSE = { kind: 'chute', open: 1, bank: 0, brake: 0, riser: 1, flare: 0, swing: { p: 0, r: 0 }, agl: 9 }; // js/move/zip.js
 
 const G0 = 9.81,
   TAU = Math.PI * 2,
@@ -58,10 +62,15 @@ const ROOM = [
 ]; // what must stay outside: [to his left, over the feet, ahead]: shoulders, head, upper arms, hips, chest
 const legOf = (rig, i) => rig.legs[i ? 'r' : 'l'];
 // poses of ways to move that are loaded when somebody moves that way (he, or another player): state → (performer, body) → what source() returns; own: the legs, done by that file too
-const LATER = { blade: () => import('./blade.js').then((m) => m.skater) },
+const LATER = {
+    blade: () => import('./blade.js').then((m) => m.skater),
+    staff: () => import('./staff.js').then((m) => m.staffPose), // on a planted staff (js/move/staff.js)
+  },
   LATE = {},
   asked = {};
 export const figureFor = (state) => (asked[state] ||= LATER[state]().then((f) => (LATE[state] = f)));
+
+const LONG = new Set(['bdslide', 'skydive', 'chute', 'zip', 'swim']);
 
 export class Performer {
   constructor({ rig, clips, world = null }) {
@@ -170,8 +179,23 @@ export class Performer {
     );
   } // a round rock too, whose foot stands out before its side
 
+  // fetched when somebody slides downhill, or a little before (js/move/tricks-ui.js)
+  readySlide() {
+    this.sliding ||= import('./slide.js')
+      .then((m) => m.join(this))
+      .then((s) => {
+        this.slider = s;
+      })
+      .catch(() => (this.sliding = null));
+  }
   // ================================================================ one tick
   update(b, { dt = 1 / 60, snap = false, t = 0 } = {}, events = []) {
+    if (this.studio) return this.studio.update(this, b, { dt, snap: snap || !this.key, t }); // the Move Library: js/anim/library.js
+    if (b.state === 'bdslide') {
+      if (this.slider) return this.slider.update(this, b, { dt: dt > 0 ? dt : 1 / 60, snap: snap || !this.key });
+      this.readySlide();
+    } // breakdance on the way downhill: js/anim/slide.js, loaded when somebody does it; until then he slides as under a branch
+    else if (b.trick?.move === 'dive') this.readySlide(); // a dive lands in it
     if (b.state === 'skin') return climbPose(this, b, { dt, snap, t }, events); // on rock: js/anim/climb-pose.js
     if (b.state === 'break' && b.brk) {
       if (this.dancer) return this.dancer.update(this, b, { dt, snap: snap || !this.key });
@@ -213,6 +237,7 @@ export class Performer {
 
     const I = (this.I = this.source(b)),
       changed = I.key !== this.key || I.again;
+    if (changed && !snap && LONG.has(this.key)) I.blend = Math.max(I.blend ?? 0.2, 0.4); // from lying on the floor or on the air: that is a longer way
     this.key = I.key; // 1
     this.layers(b, I); // 2
     const foot = I.feet !== 'free';
@@ -243,7 +268,8 @@ export class Performer {
     this.out = O;
     O.copy(P);
     this.blend.apply(O, D); // 3
-    for (let j = 0; j < 3; j++) this.A.v[j] = snap ? 0 : clamp((O.p[j] - this.A.p[j]) / D, -14, 14);
+    const fast = Math.max(14, b.vel.length() + 6); // as fast as he really falls or skates: held lower, whatever comes next would be pulled back
+    for (let j = 0; j < 3; j++) this.A.v[j] = snap ? 0 : clamp((O.p[j] - this.A.p[j]) / D, -fast, fast);
     this.A.p.set(O.p);
 
     if (foot) {
@@ -257,6 +283,8 @@ export class Performer {
     if (foot) this.stand(b, I, snap, D, changed);
     else this.loose(b, I, snap, D, changed); // 4
     if (!I.own) hands(this, I, D, snap, changed); // 5
+    if (b.trick?.kind === 'air') applyAirTrick(this, b);
+    if (this.prop) this.prop(this, b, D, snap); // a thing in both hands, put there by its mode (js/anim/staff.js holdStaff)
     rig.fk(O, this.G);
     if (snap) this.before.copy(O);
     this.was = { x: b.pos.x, z: b.pos.z, y: b.pos.y, vx: b.vel.x, vz: b.vel.z, vy: b.vel.y, state: b.state };
@@ -341,6 +369,15 @@ export class Performer {
         if (b.lean !== undefined && this.sp > (this.key === 'stumble' ? 0.9 : 1.6)) return this.stumble(b);
         C.sample('land_hard', lerp(0.9, 3, u), S);
         return { key: 'stun', feet: 'free', flat: true, blend: 0.17 };
+      case 'skydive':
+        return skydivePose(this, b);
+      case 'chute':
+        return chutePose(this, b); // under a parachute: js/anim/chute.js
+      case 'zip':
+        return chutePose(this, { trick: b.zip?.pose || ZIP_POSE }); // on a zip line he hangs as under a canopy, hands up on the trolley
+      case 'swim':
+        return swimPose(this, b); // in the water: js/anim/swim.js
+      case 'bdslide':
       case 'slide': {
         this.slid = this.key === 'slide' ? this.slid + this.dt : 0;
         const a = 0.14 + this.slid * 1.35;
@@ -353,6 +390,10 @@ export class Performer {
       case 'blade':
         if (LATE.blade) return LATE.blade(this, b);
         figureFor('blade');
+        break;
+      case 'staff':
+        if (LATE.staff) return LATE.staff(this, b);
+        figureFor('staff');
         break;
     }
     if (this.shot) {
@@ -508,8 +549,10 @@ export class Performer {
     }
     this.still = v < (this.going ? 0.12 : 0.2) ? this.still + this.dt : 0;
     this.going = this.still === 0;
+    const wire = log && b.surf?.half < 0.2 && C.has('tightrope'); // on a wire (Mesh2Motion's tightrope walk: one foot before the other, arms out)
     if (!this.going) {
-      if (log) C.sample('balance_walk', 0.3, S);
+      if (wire) this.onWire(S, 1.18 + 0.05 * Math.sin(this.t * 0.9));
+      else if (log) C.sample('balance_walk', 0.3, S);
       else C.sample('idle', this.t, S);
       if (b.prep && !log) {
         const u = smooth((b.prep.t / b.prep.T) * 1.5);
@@ -530,7 +573,7 @@ export class Performer {
     const push = this.acc[0],
       slow = log && v < 1.5,
       turned = slow && this.backs(),
-      again = this.gait.choose(v, this.th, push, this.dt, slow ? 'balance' : null) || turned,
+      again = this.gait.choose(v, this.th, push, this.dt, slow ? (wire ? 'wire' : 'balance') : null) || turned,
       phase = (b.ph / TAU) * (slow && this.back ? -1 : 1);
     this.gait.pose(
       S,
@@ -548,6 +591,12 @@ export class Performer {
       knees: b.prep ? 0.45 : 1,
       log,
     };
+  }
+  // the tightrope clip's pelvis path is its own: the hips over the wire, at the height of a stride
+  onWire(S, t) {
+    if (t !== undefined) this.clips.sample('tightrope', t, S);
+    S.p[0] *= 0.3;
+    S.p[2] = 0;
   }
   backs() {
     const was = this.back,
@@ -675,6 +724,15 @@ export class Performer {
       this.strideFoot = Math.sin(b.ph) >= 0 ? 'l' : 'r';
     } else this.airT += this.dt;
     let left = this.toLand(b);
+    if (b.wallRun && C.has('wall_run')) {
+      // steps along a wall (js/move/traverse.js stepWallRun): Mesh2Motion's wall run (CC0), made for a wall on his left, else mirrored;
+      // its feet go onto the face by the pins of the steps
+      const A = b.wallRun,
+        onLeft = A.nx * Math.cos(b.yaw) - A.nz * Math.sin(b.yaw) < 0;
+      C.sample('wall_run', 0.1 + A.t * 1.2, S, !onLeft); // a little faster than captured: a sprint
+      this.left = left;
+      return { key: 'wallrun', feet: 'free', blend: 0.12, ...(b.kickAt ? this.offWall(b) : {}) };
+    }
     if (this.airT > 0) {
       const was = Math.max(0, this.left - this.dt);
       left = clamp(left, was - 5 * this.dt, was + 2 * this.dt);
@@ -707,6 +765,19 @@ export class Performer {
     if (this.flew === 'run') mixed(rig, AIR.short, AIR.long, ramp(T, 0.42, 0.68), u, S, m);
     else if (this.flew === 'both') mixed(rig, AIR.both, AIR.drop, ramp(T, 0.9, 1.4) * 0.5, u, S, m);
     else mixed(rig, AIR.drop, AIR.stride, ramp(this.sp, 2, 3.4), u, S, this.strideFoot === 'r');
+    // a long fall (off a cliff, off the high ropes): arms up and waving, legs loose (Mesh2Motion's freefall), gone again before the landing
+    const want = b.trick || !C.has('freefall') ? 0 : ramp(-b.vel.y, 7, 11) * smooth((left - 0.35) / 0.4),
+      F = (this.fallS ||= { x: 0, v: 0 });
+    if (this.airT === 0) Object.assign(F, { x: 0, v: 0 });
+    const fall = (this.fallW = clamp(follow(F, want, 7, this.dt), 0, 1)); // a spring: never at once, never a jerk
+    if (fall > 0.01) {
+      C.sample('freefall', this.t, S2);
+      S2.p.set(S.p);
+      M.begin()
+        .add(S, 1 - fall + 1e-6)
+        .add(S2, fall)
+        .finish(S);
+    }
     return {
       key: (this.flew === 'drop' ? 'fall' : 'fly') + (j?.id || ''),
       feet: 'free',
@@ -728,7 +799,9 @@ export class Performer {
           p: [K.x, K.y, K.z],
           n: [K.nx, K.nz],
           yaw: Math.atan2(-K.nx, -K.nz),
-          w: 1 - smooth((K.t - (b.push?.T ?? 0.11) - 0.02) / 0.06),
+          w: K.ramp
+            ? smooth(K.t / K.ramp) * (1 - smooth((K.t - K.ramp - 0.02) / 0.08)) // a step of a wall run: on the wall and off it before the next
+            : 1 - smooth((K.t - (b.push?.T ?? 0.11) - 0.02) / 0.06),
         },
       ],
     };
@@ -1140,11 +1213,13 @@ export class Performer {
         this.key === 'hang'
           ? follow((this.faceS ||= { x: 0, v: 0 }), bare ? 0 : 1, 10, dt)
           : (this.faceS = { x: bare ? 0 : 1, v: 0 }).x);
-    if (free || on < 0.01) pose(this.rig, free ? HANG.free : HANG.edge, 0, S);
+    if (!free && on < 0.01 && this.clips.has('ledge_hang')) this.clips.sample('ledge_hang', this.t, S);
+    else if (free || on < 0.01) pose(this.rig, free ? HANG.free : HANG.edge, 0, S);
     else {
       pose(this.rig, HANG.wall, 0, S);
       if (on < 0.99) {
-        pose(this.rig, HANG.edge, 0, this.S2);
+        if (this.clips.has('ledge_hang')) this.clips.sample('ledge_hang', this.t, this.S2);
+        else pose(this.rig, HANG.edge, 0, this.S2);
         this.mix
           .begin()
           .add(S, on + 1e-6)
@@ -1294,7 +1369,9 @@ export class Performer {
       top = b.swing.s?.top,
       up = top ? [top.x - hand[0], top.y - hand[1], top.z - hand[2]] : [0, 1, 0],
       l = Math.hypot(...up) || 1;
-    this.clips.sample('hang', 0.35, this.S);
+    if (this.clips.has('rope_hang'))
+      this.clips.sample('rope_hang', this.t, this.S); // the spine, head and fingers of a rope hang (Mesh2Motion)
+    else this.clips.sample('hang', 0.35, this.S);
     return {
       key: 'rope',
       feet: 'free',
@@ -1588,15 +1665,18 @@ export class Performer {
         C.z += nz * g;
         back(nx * g, nz * g);
       } else {
-        C.px += nx * d;
-        C.pz += nz * d;
+        const px = C.px,
+          pz = C.pz,
+          s = Math.min(d, 0.15) / d; // a tick moves the hips 15 cm out at most: the push of the loop's four rounds could carry them a metre
+        C.px += nx * d * s;
+        C.pz += nz * d * s;
         const l = hyp(C.px, C.pz),
           most = flat ? 0.45 : 0.3,
           k = l > most ? most / l : 1;
         C.px *= k;
         C.pz *= k;
-        O.p[0] += nx * d;
-        O.p[2] += nz * d;
+        O.p[0] += C.px - px; // the hips go as far as what is kept says, not farther
+        O.p[2] += C.pz - pz;
         rig.fk(O, G);
       }
     }

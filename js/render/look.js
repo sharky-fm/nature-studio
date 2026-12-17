@@ -76,7 +76,7 @@ export const LOOK = {
   // Trunks, limbs, undergrowth, structures and people cast real shadows, which fall across the flecks.
   // For quality tiers: the shadow map's size in pixels (0 = no shadow pass, only the baked shade) and how much grows and lies on the ground, 0..1.
   //   quality.onChange((q) => LOOK.setQuality({ shadowSize: q.get('shadowSize'), cover: q.get('coverDensity'), props: q.get('propDensity') }))
-  setQuality({ shadowSize = S.map, cover = 1, props = 1 }) {
+  setQuality({ shadowSize = S.map, cover = 1, props = 1, flora = cover, floraNear = true }) {
     const { sun } = ctx;
     sun.castShadow = shadowSize > 0;
     if (shadowSize > 0 && shadowSize !== S.map) {
@@ -86,7 +86,7 @@ export const LOOK = {
       sun.shadow.map = null;
       half = 0;
     }
-    ctx.foliage?.setDensity?.(cover, props);
+    ctx.foliage?.setDensity?.(cover, props, flora, floraNear);
   },
   setNearShade(v) {
     nearShade = v;
@@ -96,12 +96,12 @@ export const LOOK = {
 let sky = null,
   shade = null,
   nearShade = 1;
-export async function prepareLook() {
+export async function prepareLook(loadPictures = loadLookPictures) {
   installAir(S.tm === 4 ? S.sat : null);
   // Any other material of the app (a figure, a loaded model) gets the air as well: three.js calls this on every material
   // that has no callback of its own, right before it is compiled.
   THREE.Material.prototype.onBeforeCompile = attachAir;
-  const pictures = await loadLookPictures();
+  const pictures = await loadPictures();
   restyleAll(pictures);
   onMaterial((m) => {
     if (/^(leaf|leafOne|leafClose|cover|blade|tree(Leaf|Far))$/.test(m.userData.role))
@@ -126,7 +126,7 @@ export async function startLook() {
     THREE.CustomToneMapping,
   ][S.tm];
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   // ---- light: the sun and the sky picture, nothing else
   for (const o of scene.children.filter((x) => x.isHemisphereLight)) scene.remove(o);
   scene.remove(fill);

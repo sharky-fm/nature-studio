@@ -1,0 +1,19 @@
+{
+ "what": "Mesh2Motion clips (CC0) for Staff mode on the athlete skeleton. Made by tools/anim/make_staff.py; do not edit by hand.",
+ "glb": "staff-clips.glb",
+ "fps": 30,
+ "units": "metres, seconds, radians; +z is where the body faces, +x is its left",
+ "rules": [
+  "Clips are in place: root does not move in the GLB. Loops travel `speed` metres a second along `dir`; one-shots follow `root` (x, z, yaw at root.fps).",
+  "Every gait loop starts when the left foot lands, so loops blend by equal phase (time / duration).",
+  "Play a gait at rate = wanted speed / speed; stay within about 0.8 to 1.25 and change clip outside that.",
+  "`contacts` are the times a foot is on the ground; an interval may run past `duration` when the stance crosses the loop seam. During a contact the sole does not slide if root moves as stated.",
+  "`flight` = nothing touches the ground (the longest such time in a one-shot). `bodyOnGround` = head, back, hip, knee or arm lies on it, `handsOnGround` = a hand does; both are measured on the skin (under 2.5 cm).",
+  "No part of the skin is more than 1 cm under the level of root, so a clip may stand on flat ground as it is; on a slope the feet need IK."
+ ],
+ "clips": {
+  "staff_idle": {"duration": 2.5833, "loop": true, "tags": ["staff"], "source": "Mesh2Motion animation library, Scott Petrovic and contributors (CC0): polearm-idle", "speed": 0.0, "feetLocked": false, "note": "Mesh2Motion polearm-idle: standing, a pole in both hands. Only the body; the staff is the game's."},
+  "staff_spin": {"duration": 0.8, "loop": true, "tags": ["staff"], "source": "Mesh2Motion animation library, Scott Petrovic and contributors (CC0): staff-spin", "speed": 0.006, "feetLocked": false, "note": "Mesh2Motion staff-spin: a twirl in front of him, a loop."},
+  "kick_spin": {"duration": 1.8667, "loop": true, "tags": ["staff"], "source": "Mesh2Motion animation library, Scott Petrovic and contributors (CC0): kick-spin", "speed": 0.018, "dir": [0.75, 0.66], "feetLocked": false, "note": "Mesh2Motion kick-spin: a spinning kick."}
+ }
+}

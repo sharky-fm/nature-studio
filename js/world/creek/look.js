@@ -101,7 +101,7 @@ function stone(cobble) {
       sh,
       'fragment',
       'color_fragment',
-      'diffuseColor.rgb = rStone( cameraPosition - vViewPosition * mat3( viewMatrix ), normalize( vNormal * mat3( viewMatrix ) ), vBed, vColor );',
+      'diffuseColor.rgb = rStone( cameraPosition - vViewPosition * mat3( viewMatrix ), normalize( vNormal * mat3( viewMatrix ) ), vBed, vColor.rgb );',
     );
     injectAfter(
       sh,

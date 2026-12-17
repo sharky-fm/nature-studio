@@ -18,9 +18,11 @@
 //   b.scramble, b.slip   on a bank too steep to stand on: going up it on hands and toes (state 'crawl'), or sliding down it ('slide');  b.steep  rise over run there;  b.fall  the yaw down it
 //   b.cycle          metres per gait cycle;  b.floorY  the surface under the feet (pos.y is eased over steps);  b.grade  the slope ahead
 import * as THREE from 'three';
-import { G0, CRAWLY, clamp } from './common.js';
+import { isBalanceSpan, G0, CRAWLY, clamp } from './common.js';
 import { surfaceOf } from './events.js';
+import { rampAt, slideShape } from '../treehouse/ways.js';
 import { tryVault, tryMantle, tryKick, tryGrabOrClimb, vaultAhead, squareTo, meant } from './traverse.js';
+import { tryDiveKong, trySpin, catLeap, stepWallRun } from './traverse.js';
 
 const SUP = { y: 0, surf: null },
   FAR = { y: 0, surf: null },
@@ -137,6 +139,7 @@ export function stepFooted(R, dt, w) {
   WAS.vz = b.vel.z;
   WAS.sp = sp0;
   if (banked);
+  else if (b.surf?.ride) ride(R, dt, w, sp0);
   else if (b.state === 'slide') slide(R, dt, w, sp0);
   else if (b.state === 'balance') {
     if (balance(R, dt, w)) return;
@@ -206,6 +209,14 @@ export function stepFooted(R, dt, w) {
     }
   }
   if (w.jump) return jump(R, w);
+  if (b.spinAsk) {
+    // Grab was pressed running at something (js/move/traverse.js askSpin): over it with a turn, or under it, once near enough
+    if ((b.spinAsk.t += dt) > 1.2 || w.mag < 0.3) b.spinAsk = null;
+    else if (trySpin(R, wishOr(w, b.yaw))) {
+      b.spinAsk = null;
+      return;
+    }
+  }
   if (w.action) b.askA = M.grabBuf;
   else if (b.askA > 0) b.askA -= dt;
   if (b.askA > 0 && tryGrabOrClimb(R, w, M.reach, !w.action)) {
@@ -338,6 +349,11 @@ function onto(R, b, dt, w, hit) {
   const { move: M, ground: K } = R.T,
     sp = hsp(b.vel);
   const met = hit || (b.against > 0 ? b.hitC : null);
+  // The next tread is part of this flight. Leaning on a guard is not a request to climb over it.
+  if (b.surf?.stair || (b.surf?.kind === 'span' && met?.kind === 'rail')) {
+    b.pushT = 0;
+    return;
+  }
   b.pushT = met ? (b.pushT || 0) + dt : 0;
   if (sp < K.vaultFrom && b.pushT <= K.pushT) return;
   const l = hypot(w.v.x, w.v.z) || 1,
@@ -832,6 +848,33 @@ function bank(R, dt, w) {
   }
   return true;
 }
+// Down a playground slide (js/treehouse/ways.js): gravity along it less a little friction, straight down it, kept between its sides
+const RIDE = { mu: 0.24, max: 7.5, push: 0.9 }; // friction of a polished chute; m/s at most; m/s of the push off at the top
+function ride(R, dt, w, sp) {
+  const b = R.body,
+    s = b.surf,
+    [t, side] = rampAt(s, b.pos.x, b.pos.z),
+    u = clamp((t - 0.1) / 0.83, 0, 1),
+    g = ((s.y1 - s.y0) * (6 * u * (1 - u))) / 0.83 / s.l, // rise per metre here (the slope of slideShape)
+    n = Math.sqrt(1 + g * g),
+    a = (G0 * R.gf * (g - RIDE.mu)) / n;
+  let v = Math.max(RIDE.push, b.vel.x * s.dx + b.vel.z * s.dz);
+  v = Math.min(RIDE.max, Math.max(0, v + a * dt));
+  b.vel.x = s.dx * v;
+  b.vel.z = s.dz * v;
+  const room = s.w / 2 - 0.14;
+  if (Math.abs(side) > room) {
+    const k = (Math.sign(side) * room - side) * (t >= 0 && t <= 1 ? 1 : 0),
+      c = Math.cos(s.yaw),
+      sn = Math.sin(s.yaw);
+    b.pos.x += k * c;
+    b.pos.z -= k * sn;
+  } // the sides of the chute keep him in
+  b.grade = -g;
+  b.state = 'slide';
+  b.yaw = Math.atan2(s.dx, s.dz);
+  if (slideShape(t) > 0.02 && R.rand() < dt * 10 && v > 1.8) R.emit('slide', { on: 'go', speed: v });
+}
 function slide(R, dt, w, sp) {
   // on the hip: friction and the slope, hardly any steering
   const b = R.body,
@@ -974,7 +1017,7 @@ export function jump(R, w) {
     b.turnFor = { t: 0, what: 'jump', yaw: Math.atan2(dir.x, dir.z) };
     return;
   } // over or up what is behind him: he stops and turns first
-  if (sp > 1.2 && tryVault(R, dir, 0.6 + 0.2 * sp, true)) return;
+  if (sp > 1.2 && (tryDiveKong(R, dir) || tryVault(R, dir, 0.6 + 0.2 * sp, true))) return;
   b.ticWant = sp > 3 && w.mag > 0.3 && glances(R, dir, sp);
   if (!b.ticWant && square && (sp > T.acts.wallFrom ? upWall(R, dir, sp) : tryMantle(R, dir, 0.9, M.mantleMax))) return;
   if (CRAWLY.has(b.state) && R.world.real && R.world.overlapsAt(b.pos, M.bodyH - 0.1)) return; // under boards or a limb there is no room to jump
@@ -1065,6 +1108,13 @@ function upWall(R, dir, sp) {
     return false;
   }
   const d = (L.q.x - b.pos.x) * dir.x + (L.q.z - b.pos.z) * dir.z - 0.3;
+  for (let k = 0.3; k < d - 0.2; k += 0.3) {
+    AT.copy(b.pos).addScaledVector(dir, k);
+    if (R.world.support(AT.x, AT.z, b.pos.y + 0.3, b.pos.y + 0.3, SUP).y < b.pos.y - 0.6) {
+      b.wall = null;
+      return false;
+    }
+  } // a gap before the wall: no running up it, he jumps (and may catch its top: a cat leap)
   const k = L.surf?.c,
     rock = k?.kind === 'boulder' && hypot(k.cx - b.pos.x, k.cz - b.pos.z) - k.R > 0.4 + 0.05 * sp;
   if (d > look + 0.3 || rock) {
@@ -1186,6 +1236,7 @@ export function stepAir(R, dt, w, g) {
   b.lift = 0;
   b.turnFor = null;
   b.against = 0;
+  if (b.wallRun && stepWallRun(R, dt, w, g)) return; // steps along a wall (js/move/traverse.js)
   if (b.cut && b.airT <= J.tapWin && w.jumpEnd && b.vel.y > b.cut) {
     b.vel.y -= b.cut;
     b.cut = 0;
@@ -1207,6 +1258,7 @@ export function stepAir(R, dt, w, g) {
     } else b.yaw += Math.sign(d || 1) * q;
   }
   if (b.tic && ((b.tic.t += dt) > 0.7 || (b.tic.t > 0.09 && b.vel.y > -1.5 && tryKick(R, 0.34)))) b.tic = null;
+  if (b.airT > 0.12 && catLeap(R, w)) return; // at the face of a wall with its top in reach of the hands: they catch it
   const k = Math.exp(-A.bankEase * dt);
   b.bank = (b.bank || 0) * k;
   b.lean = (b.lean || 0) * k;
@@ -1298,7 +1350,7 @@ function land(R, sup, w) {
     airT = b.airT,
     surf = sup.surf;
   const tell = (how) => R.emit('land', { how, drop, vy, speed: sp, surface: surfaceOf(surf), airT });
-  b.push = b.kickAt = b.spin = b.tic = null;
+  b.push = b.kickAt = b.spin = b.tic = b.wallRun = null;
   b.lift = clamp(b.pos.y - sup.y, surf ? -0.6 : -0.05, 0);
   b.floorY = sup.y;
   b.settled = true;
@@ -1380,7 +1432,7 @@ function land(R, sup, w) {
   } // it comes down on the other foot and runs on from there
   b.state = R.footState(surf);
   b.absorb = { t: 0, T: L.absorbT + L.absorbPer * drop, depth: Math.min(L.depthMax, L.depth + L.perDrop * drop) };
-  const small = surf && (surf.kind === 'obs' || (surf.kind === 'span' && !surf.net)),
+  const small = surf && (surf.kind === 'obs' || isBalanceSpan(surf)),
     keep = drop <= L.easy ? 1 : Math.max(L.keepMin, 1 - L.keepPer * (drop - L.easy));
   const meant = small && b.fromJump && airT > L.precisionAir,
     stay = sp > 0.5 && sp < L.stickV && (w.mag < 0.3 ? meant || b.both : meant && b.both && b.aimed);

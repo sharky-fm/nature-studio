@@ -35,6 +35,7 @@ export const runFrameWork = (dt = 0, t = 0) => {
 
 const SHOT_FRAMES = 40; // a picture or test page draws this many frames more, then stops
 let frames = 0,
+  xr = null, // the renderer while a headset is on (js/xr/vr.js): the session's frames drive the loop, not the window's
   pending = 0,
   last = performance.now(),
   t0 = null;
@@ -47,9 +48,9 @@ function frame(vsync) {
     dt = Math.min(0.1, (now - last) / 1000),
     t = (now - (t0 ??= now)) / 1000;
   last = now;
-  if (!ctx.SHOT || ++frames <= SHOT_FRAMES) pending = requestAnimationFrame(frame);
+  if (!xr && (!ctx.SHOT || ++frames <= SHOT_FRAMES)) pending = requestAnimationFrame(frame);
   for (const w of work) w.fn(dt, t);
-  stage.render();
+  if (!ctx.mapOpen) stage.render(); // the map (js/region/map.js) covers the screen and draws itself
 }
 
 // Draws a frame now and keeps going. Calling it again starts the count of a picture page over.
@@ -57,4 +58,19 @@ export function startLoop() {
   cancelAnimationFrame(pending);
   frames = 0;
   frame();
+}
+
+// A headset draws on its own clock, and the window's stops while it is on: the loop goes over to the session (renderer =
+// ctx.renderer with an XR session presenting) and back to the window when it ends (null).
+export function loopOnXR(renderer) {
+  if (renderer) {
+    cancelAnimationFrame(pending);
+    pending = 0;
+    xr = renderer;
+    renderer.setAnimationLoop((t) => frame(t));
+  } else if (xr) {
+    xr.setAnimationLoop(null);
+    xr = null;
+    startLoop();
+  }
 }

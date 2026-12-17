@@ -408,6 +408,45 @@ export const HUMAN = {
         land: 'same',
       },
     },
+    // The moves one asks for (2026-12-17; js/move/traverse.js), as the vaults above. [E]: estimates from how they are taught, none measured.
+    //   divekong: Jump at a sprint faster than sp, farther than `far` m before a kong would leave the ground; looked for up to 0.6 + reach * speed m
+    //   reverse, palm, wallspin: Grab running at something low (family 'spin': they score together); underbar: Grab at a low bar, arc: his feet's way up
+    //   wallflip: Jump facing a wall in the air: out m/s away from it, up m/s, the push in pushT s, the flip in dur s
+    styles: {
+      divekong: {
+        up: [0.85, 1.3],
+        sp: 4.6,
+        far: 0.3,
+        reach: 0.36,
+        over: 0.62,
+        keep: 0.92,
+        hand: 0.66,
+        foot: 'any',
+        land: 'other',
+        look: [0.35, 0.19],
+      },
+      reverse: { over: 0.5, keep: 0.82, hand: 0.42, foot: 'near', land: 'other', family: 'spin' },
+      palm: { over: 0.36, keep: 0.85, hand: 0.45, foot: 'near', land: 'other', family: 'spin' },
+      wallspin: { over: 0.42, keep: 0.8, hand: 0.5, foot: 'any', land: 'other', family: 'spin' },
+      underbar: { keep: 0.86, arc: 0.34 },
+      wallflip: { out: 3, up: 5.4, pushT: 0.12, dur: 0.78 },
+      // wallrun: along a wall at least minLong m long, faster than minSp, coming at it no steeper than slant (share of the speed into it):
+      // T s on it, keep of the speed along, up m/s to begin, grav the share of gravity, a foot every stepT s, gap m from the face;
+      // off it: out m/s from the wall, offUp m/s
+      wallrun: {
+        minLong: 3,
+        minSp: 3.8,
+        slant: 0.28,
+        T: 0.55,
+        keep: 0.95,
+        up: 2.6,
+        grav: 0.45,
+        stepT: 0.17,
+        gap: 0.55,
+        out: 2.4,
+        offUp: 3.2,
+      },
+    },
     vaultMinT: 0.34,
     vaultDrop: 0.5,
     vaultKeepAll: 0, // vaultDrop: ground behind it this much lower: he goes over and falls from there (three times as much only when Jump was pressed: he does not run off a deck by himself); vaultKeepAll: 1 = nothing is lost (arcade)

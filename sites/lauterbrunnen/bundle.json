@@ -1,0 +1,276 @@
+{
+ "schema": "nature-studio/site-bundle@3",
+ "site": "lauterbrunnen",
+ "title": "Lauterbrunnen Valley",
+ "where": "The real valley in the Bernese Oberland, Switzerland, from swisstopo's measured ground and photo: a village under limestone walls 300 to 600 m high, the Staubbach Falls, Mürren and Wengen on the shelves above. Wingsuit from the edge",
+ "source": "measured: swissALTI3D 2024 and 2025 (ground heights, 0.5 m and 2 m); swissSURFACE3D Raster 2022 (the tops of trees and roofs, 0.5 m); SWISSIMAGE 10 cm 2024 (aerial photo, 10 cm and 2 m); swissBUILDINGS3D 3.0 2021 (buildings, CityGML). © swisstopo (swisstopo open geodata (OGD): free to use, change and publish with the credit © swisstopo). Baked by tools/places/real/build.py",
+ "frames": {
+  "data_local": "x = east, y = north, z = up; park.json, swing-trees.json, forest.json",
+  "scene": "X = x, Y = z, Z = -y",
+  "origin_utm": [
+   2635700,
+   1159900,
+   790
+  ],
+  "grid": "LV95 (EPSG:2056)",
+  "park_terrain_shift": {
+   "dx": 0,
+   "dz": 0,
+   "note": "one ground, no shift"
+  }
+ },
+ "grids": {
+  "fine": {
+   "x0": -3700,
+   "z0": -4100,
+   "step": 8,
+   "nx": 1001,
+   "nz": 1376
+  },
+  "coarse": {
+   "x0": -3700,
+   "z0": -4100,
+   "step": 8,
+   "nx": 1001,
+   "nz": 1376
+  },
+  "park": {
+   "x0": -3700,
+   "z0": -4100,
+   "step": 16,
+   "nx": 501,
+   "nz": 689
+  }
+ },
+ "heights": {
+  "file": "heights.bin",
+  "bytes": 1214701,
+  "grid": "fine",
+  "type": "int16",
+  "byteOrder": "little",
+  "compression": "gzip",
+  "encoding": "delta-xz",
+  "scale": 0.1,
+  "unit": "m",
+  "max": 3260.0,
+  "meaning": "the ground, metres over 790 m above the sea, made smaller to the site grid; the real ground is in real/ (the tiles)"
+ },
+ "park_heights": {
+  "file": "park-heights.bin",
+  "bytes": 369511,
+  "grid": "park",
+  "type": "int16",
+  "byteOrder": "little",
+  "compression": "gzip",
+  "encoding": "delta-xz",
+  "scale": 0.1,
+  "unit": "m",
+  "meaning": "the same numbers as park.json terrain"
+ },
+ "rasters": {
+  "normal": {
+   "file": "normal.png",
+   "bytes": 2386674,
+   "grid": "fine",
+   "channels": 3,
+   "meaning": "ground normal in scene axes, (R, G, B) * 2 - 1",
+   "color": "linear"
+  },
+  "slope": {
+   "file": "slope.png",
+   "bytes": 801584,
+   "grid": "coarse",
+   "channels": 1,
+   "meaning": "ground slope",
+   "scale": 0.5,
+   "unit": "degrees"
+  },
+  "ground": {
+   "file": "ground.png",
+   "bytes": 308989,
+   "grid": "fine",
+   "channels": 1,
+   "meaning": "ground class; sample with nearest",
+   "classes": {
+    "0": "bare rock face",
+    "1": "forest floor",
+    "2": "open ground (grass)",
+    "3": "brush",
+    "4": "built",
+    "5": "water",
+    "6": "rock, scree, snow, path"
+   }
+  },
+  "water": {
+   "file": "water.png",
+   "bytes": 14165,
+   "grid": "fine",
+   "channels": 1,
+   "meaning": "signed distance to the water's edge: (value - 128) / 8 metres, positive = in the water",
+   "scale": 0.125,
+   "offset": -16,
+   "unit": "m"
+  },
+  "canopy": {
+   "file": "canopy.png",
+   "bytes": 84500,
+   "grid": "coarse",
+   "channels": 1,
+   "meaning": "height of the crowns over the ground",
+   "scale": 0.25,
+   "unit": "m"
+  },
+  "cover": {
+   "file": "cover.png",
+   "bytes": 42365,
+   "grid": "coarse",
+   "channels": 1,
+   "meaning": "how closed the crowns are",
+   "scale": 0.00392156862745098
+  },
+  "shade-az235-el35": {
+   "file": "shade-az235-el35.png",
+   "bytes": 291320,
+   "grid": "fine",
+   "channels": 1,
+   "meaning": "direct sun that reaches the ground past the mountains and through the crowns, 1 = full, linear",
+   "scale": 0.00392156862745098,
+   "sun": {
+    "azimuth_deg": 235,
+    "elevation_deg": 35
+   }
+  },
+  "naip": {
+   "file": "naip.webp",
+   "bytes": 318432,
+   "grid": "fine",
+   "channels": 3,
+   "meaning": "the aerial photo (swissSURFACE3D Raster 2022 (the tops of trees and roofs, 0.5 m)), made small to the site grid; © swisstopo"
+  }
+ },
+ "forest": {
+  "file": "forest.json",
+  "bytes": 6888194,
+  "crowns": 50290,
+  "trunks_detected": 50290,
+  "share_detected": 1,
+  "stems": 0,
+  "own_ground": true,
+  "young": false,
+  "profile_bins": 12,
+  "look": {
+   "wide": 1.0,
+   "tone": {
+    "conifer": [
+     0.34,
+     0.4,
+     0.4
+    ],
+    "broadleaf": [
+     0.56,
+     0.62,
+     0.5
+    ]
+   }
+  }
+ },
+ "creek": null,
+ "place": {
+  "kind": "real",
+  "what": "a real place, measured (tools/places/real/)",
+  "credit": "© swisstopo",
+  "data": [
+   "swissALTI3D 2024 and 2025 (ground heights, 0.5 m and 2 m)",
+   "swissSURFACE3D Raster 2022 (the tops of trees and roofs, 0.5 m)",
+   "SWISSIMAGE 10 cm 2024 (aerial photo, 10 cm and 2 m)",
+   "swissBUILDINGS3D 3.0 2021 (buildings, CityGML)"
+  ],
+  "licence": "swisstopo open geodata (OGD): free to use, change and publish with the credit © swisstopo",
+  "tiles": {
+   "file": "real/index.json",
+   "bytes": 55888
+  },
+  "village": {
+   "file": "village.json",
+   "bytes": 3868080
+  },
+  "fixtures": {
+   "file": "fixtures.json",
+   "bytes": 13877
+  },
+  "falls": [
+   {
+    "name": "Staubbach Falls",
+    "x": 43.58,
+    "z": -19.43,
+    "top": 346.19,
+    "bottom": 38.75,
+    "out": [
+     0.9,
+     -0.43
+    ],
+    "pool": [
+     83.33,
+     -38.3
+    ]
+   }
+  ],
+  "river": {
+   "file": "river.json",
+   "bytes": 49809,
+   "name": "Weisse Lütschine"
+  },
+  "spots": [
+   {
+    "id": "village",
+    "label": "Lauterbrunnen village",
+    "sub": "The main street, the falls beside it, the walls all round",
+    "x": 180.0,
+    "z": -430.0,
+    "y": 19.81,
+    "yaw": -0.311
+   },
+   {
+    "id": "falls",
+    "label": "Staubbach Falls foot",
+    "sub": "Under the 300 m fall, in its spray",
+    "x": 150.0,
+    "z": -75.0,
+    "y": 37.71,
+    "yaw": -1.088
+   },
+   {
+    "id": "edge",
+    "label": "Mürren cliff edge (exit)",
+    "sub": "A ledge on the wall under Mürren, 400 m of air below: X leaps off in the wingsuit",
+    "x": -166.88,
+    "z": 2432.32,
+    "y": 594.08,
+    "yaw": 1.222
+   },
+   {
+    "id": "wengen",
+    "label": "Wengen",
+    "sub": "The village on the east shelf, 450 m over the valley",
+    "x": 1234.0,
+    "z": -1805.0,
+    "y": 485.29,
+    "yaw": -0.334
+   },
+   {
+    "id": "meadow",
+    "label": "Valley meadow (landing)",
+    "sub": "The big field on the valley floor under the walls: land here",
+    "x": 371.0,
+    "z": 1755.0,
+    "y": 26.53,
+    "yaw": -0.593
+   }
+  ],
+  "start": {
+   "x": 180.0,
+   "z": -430.0,
+   "yaw": -0.311
+  }
+ }
+}

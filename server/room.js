@@ -8,8 +8,10 @@
 //
 // What a page sends:    { t: 'hi', name }         once, first
 //                       { t: 's', s: [...] }      where I am (js/net/pose-code.js), about 15 times a second; s: null = not on foot just now
+//                       { t: 'b', b: [...] }      a breakdance battle (js/net/battle-rules.js): the host's state, an ask, a move hit; the same short
+//                                                 words and numbers as a pose, never null; passed on as it is, nothing of it is kept here
 //                       'ping'                    now and then while it has nothing to say, so that the line stays open; it gets 'pong'
-// What a page gets:     { t: 'you', id, slot, all: [{ id, name, slot, s }] }    { t: 'in', id, name, slot }    { t: 's', id, s }    { t: 'out', id }
+// What a page gets:     { t: 'you', id, slot, all: [{ id, name, slot, s }] }    { t: 'in', id, name, slot }    { t: 's', id, s }    { t: 'b', id, b }    { t: 'out', id }
 // Nothing is kept after the last one has left. A page that sends nonsense, too much or too often is shown out.
 export const LIMIT = { players: 8, rooms: 50, name: 18, text: 1200, numbers: 64, rate: 40, strikes: 20, quiet: 60000 };
 export const ROOM_CODE = /^[a-z0-9]{4,16}$/;
@@ -118,6 +120,10 @@ export class Rooms {
       if (m.t === 's' && me.name && good(m.s)) {
         me.s = m.s;
         tell({ t: 's', id: me.id, s: m.s });
+        return;
+      }
+      if (m.t === 'b' && me.name && Array.isArray(m.b) && m.b.length && good(m.b)) {
+        tell({ t: 'b', id: me.id, b: m.b });
         return;
       }
       strike();

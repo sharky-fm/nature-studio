@@ -18,6 +18,7 @@ const Q = new Float64Array(4),
   B = new Float64Array(4),
   V = new Float64Array(3),
   NR = {},
+  RN = [0, 0, 1],
   TAU = Math.PI * 2,
   v3 = (o) => [o.x, o.y, o.z];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
@@ -28,7 +29,12 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
     a[2] /= l;
     return a;
   },
-  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  wrap = (a) => a - TAU * Math.round(a / TAU),
+  sub3 = (v, u) => {
+    const d = v[0] * u[0] + v[1] * u[1] + v[2] * u[2];
+    return [v[0] - u[0] * d, v[1] - u[1] * d, v[2] - u[2] * d];
+  }; // v without its share along the unit u
 const mix = (a, x, b, y, c, z) => [
   a[0] * x + b[0] * y + c[0] * z,
   a[1] * x + b[1] * y + c[1] * z,
@@ -265,6 +271,8 @@ export function climbPose(A, b, { dt = 1 / 60, snap = false, t = 0 } = {}, event
   let deep = 0;
   for (const i of [rig.b.head, rig.b.chest, rig.b.lUpperArm, rig.b.rUpperArm])
     deep = Math.max(deep, 0.1 - solidAt(A, [G.p[i * 3], G.p[i * 3 + 1], G.p[i * 3 + 2]]));
+  // a knee that the hip cannot turn out of the rock (a knee never goes round behind him) takes the hips out with it: from the tick before
+  for (const k of ['lFoot', 'rFoot']) deep = Math.max(deep, (K.limb[k]?.stuck || 0) * 0.8);
   K.away = snap ? deep : K.away + clamp(deep - K.away, -1.2 * D, (K.t < 0.3 ? 14 : 3) * D);
   if (K.away > 1e-3) {
     for (let j = 0; j < 3; j++) O.p[j] += n[j] * K.away;
@@ -362,24 +370,36 @@ function target(K, m, p, dt, snap) {
   }
   return M;
 }
-const solidAt = (A, p) => {
+const solidAt = (A, p, nOut = null) => {
   let d = 9;
+  if (nOut) nOut[0] = nOut[1] = nOut[2] = 0;
   for (const k of A.world?.skins || []) {
     const r = k.project(p[0], p[1], p[2], NR, 0.3);
-    if (r) d = Math.min(d, r.d);
+    if (!r) continue;
+    d = Math.min(d, r.d);
+    if (nOut) {
+      const w = Math.max(0.01, 0.2 - r.d);
+      nOut[0] += r.nx * w;
+      nOut[1] += r.ny * w;
+      nOut[2] += r.nz * w;
+    }
   }
+  if (nOut) unit(nOut);
   return d;
-};
+}; // nOut: the way out of all rock near it
 // Two bones to p, and the joint between them along `pole`: it goes round there at the speed of a knee or an elbow, and farther out of the
-// rock the nearer it comes to it. M keeps where it was (joint) and how much it is held out (out)
-function bend(A, chain, p, pole, side, n, clear, max, M, dt, snap) {
+// rock the nearer it comes to it. M keeps where it was (joint) and how much it is held out (out).
+// hip: for a leg, what a hip can do: { lat: his left, front: his belly's way (units), sd: +1 left leg, want, lo, hi: radians }. The knee's turn is measured round the
+// line from hip to foot, from where it goes when the hip only bends (u x lat: ahead when he stands) toward his side (+): it stays in
+// [lo, hi], and goes round the front, never round his back (tests/climb/knees.mjs measures the same)
+function bend(A, chain, p, pole, side, n, clear, max, M, dt, snap, hip = null) {
   const { rig, G, out: O } = A,
     [a, b, c] = chain,
     at = (i) => [G.p[i * 3], G.p[i * 3 + 1], G.p[i * 3 + 2]],
     h = at(a),
     L = rig.restT[b * 3 + 1] + rig.restT[c * 3 + 1],
     near = 1 - Math.hypot(p[0] - h[0], p[1] - h[1], p[2] - h[2]) / (0.5 * L);
-  if (near > 0) p = mix(p, 1, side, 0.42 * L * near * near, n, 0); // a hand or a foot goes past its shoulder or hip outside, not through it: there the limb would turn over
+  if (near > 0 && !hip) p = mix(p, 1, side, 0.42 * L * near * near, n, 0); // a hand goes past its shoulder outside, not through it: there the arm would turn over (a knee is held in the hip's own frame)
   const ds = L * 0.045,
     d0 = Math.hypot(p[0] - h[0], p[1] - h[1], p[2] - h[2]),
     k = d0 > L - ds ? (L - ds * Math.exp(-(d0 - L + ds) / ds)) / d0 : 1; // near its end a limb gives out slowly: a knee does not snap straight
@@ -401,7 +421,23 @@ function bend(A, chain, p, pole, side, n, clear, max, M, dt, snap) {
     refresh(rig, O, G, [b, c]);
   };
   M.out = snap ? 0 : M.out || 0;
-  const P = unit(mix(pole, 1, n, M.out, n, 0)),
+  // Z: where the knee goes when the hip only bends (u x lat: ahead when he stands, up when he sits); a leg out to his side has none,
+  // there it is his front. X: turned out from Z (an abducted leg's knee turned out looks up)
+  const ok = !!hip,
+    c0 = ok && Math.hypot(...cross(u, hip.lat)),
+    Z = ok && unit(mix(cross(u, hip.lat), 1, off(hip.front), 0.6 * Math.max(0, 1 - c0 / 0.35), n, 0)),
+    X = ok && cross(Z, u).map((v) => v * hip.sd),
+    turnOf = (v) => Math.atan2(dot(v, X), dot(v, Z)),
+    toTurn = (a) => mix(Z, Math.cos(a), X, Math.sin(a), Z, 0),
+    within = (a) =>
+      a >= hip.lo && a <= hip.hi ? a : Math.abs(wrap(a - hip.hi)) < Math.abs(wrap(a - hip.lo)) ? hip.hi : hip.lo; // past a limit: the nearer one, round his back
+  // out of the rock: a knee goes the way out of it (the rock nearest to it: in a chimney the side) as far as a hip allows
+  M.rn ||= [...n];
+  const esc =
+    ok &&
+    ((a) => (a >= hip.lo && a <= hip.hi ? a : a < hip.lo && a > hip.lo - 1.1 ? hip.lo : hip.hi))(turnOf(off(M.rn))); // a wall beside him: in; the rock ahead: out
+  if (ok) pole = toTurn(hip.want + (esc - hip.want) * Math.min(1, M.out / 2));
+  const P = ok ? pole : unit(mix(pole, 1, M.rn, M.out, n, 0)), // an elbow: out of the rock nearest to it
     w = off(P),
     sure = Math.hypot(...w),
     W = sure > 0.02 ? unit([...w]) : null;
@@ -417,27 +453,52 @@ function bend(A, chain, p, pole, side, n, clear, max, M, dt, snap) {
     angle = (to) => Math.atan2(dot(cross(E, to), u), dot(E, to));
   M.rate = snap ? 0 : M.rate || 0;
   const press = Math.min(1, M.out);
+  // a knee turns in the frame of the hip, the way a hip can turn it, not the nearest way round his back
   if (W) {
-    const an = angle(W),
+    const an = ok ? within(turnOf(W)) - turnOf(E) : angle(W),
       most = (9 + 12 * press) * dt,
       want = clamp(an * 13 * dt * smooth(sure * 2.2), -most, most);
     M.rate += clamp(want - M.rate, -1.6 * dt, 1.6 * dt) * (1 + 2 * press);
-    spin(snap ? an : M.rate);
+    if (ok) E = toTurn(turnOf(E) + (snap ? an : M.rate));
+    else spin(snap ? an : M.rate);
+  }
+  if (ok) {
+    const a = turnOf(E),
+      to = within(a);
+    if (to !== a) E = toTurn(snap || !hip.soft ? to : a + clamp(wrap(to - a), -0.4, 0.4)); // past what the hip allows: back at once, or at a knee's speed just after he took hold (coming from another pose)
   }
   go(E); // it begins to turn and stops softly
-  const d = solidAt(A, at(b));
+  const d = solidAt(A, at(b), RN);
+  if (d < clear + 0.3) for (let j = 0; j < 3; j++) M.rn[j] = RN[j]; // kept for the next tick: the pole turns at a knee's speed anyway
   if (d < clear + 0.05) M.out = Math.min(5, M.out + (clear + 0.05 - d) * 260 * dt);
   else M.out *= Math.exp(-2.5 * dt);
   if (d < 0.03) {
     const o = off(n);
     if (dot(o, o) > 0.01) {
       const most = clamp(0.06 - d, 0, 0.1) * 3.2;
-      spin(clamp(angle(unit(o)), -most, most));
+      if (ok) {
+        const a = turnOf(E);
+        E = toTurn(a + clamp(esc - a, -most, most));
+      } else {
+        const r = off(M.rn);
+        spin(clamp(angle(unit(dot(r, r) > 0.01 ? r : o)), -most, most));
+      }
       go(E);
     }
-  } // in the rock: out of it, at once but not in one leap
+  } // in the rock: out of it, at once but not in one leap (a knee: as far as the hip lets it)
   const m = at(b);
   M.joint = [m[0] - h[0], m[1] - h[1], m[2] - h[2]];
+  if (ok) {
+    // stuck: a knee in the rock that the hip cannot turn out of it; the hips then come out (climbPose, step 2)
+    const d2 = solidAt(A, m);
+    M.stuck = snap
+      ? 0
+      : clamp(
+          (M.stuck || 0) + clamp(clear - d2, -0.02, 0.05) * (d2 < clear ? smooth((dot(RN, n) - 0.15) / 0.3) : 0.5),
+          0,
+          0.25,
+        ); // only the rock he faces: the hips come out from it, not from a wall beside him
+  }
   return far;
 }
 
@@ -512,8 +573,59 @@ function leg(A, K, m, s, l, f, n, snap, dt, run) {
           ? 0.25
           : 1;
   const M = target(K, m, p, dt, snap); // the knee of the hip that is in: turned in and down, if the foot is low enough
-  // the sole: spider: on the ball, toes out, the heel up; climber: toes on the edge and into the rock, or the ball pressed flat against it
+  // how far the knee is turned out from ahead (radians, as tests/climb/knees.mjs measures it): a climber's knees go out to the side,
+  // the more the higher the foot; the knee of the hip that is in (a drop knee) in and down; a spider's flat out. Never behind him
+  const hl = G.p.subarray(rig.legs.l[0] * 3, rig.legs.l[0] * 3 + 3),
+    hr = G.p.subarray(rig.legs.r[0] * 3, rig.legs.r[0] * 3 + 3),
+    lat = unit([hl[0] - hr[0], hl[1] - hr[1], hl[2] - hr[2]]),
+    hp = i ? hr : hl,
+    wide = smooth((dot(unit([p[0] - hp[0], p[1] - hp[1], p[2] - hp[2]]), lat) * sd - 0.2) / 0.35), // a foot out to his side (bridging a chimney): the knee ahead and up
+    want = spider
+      ? 1.45
+      : s.leap && !m.on
+        ? 0.5
+        : lerp(lerp(lerp(1.2, 1.6, smooth((0.75 - low) / 0.5)), -0.8, clamp((1 - open) / 1.7, 0, 1)), 0.8, wide),
+    ch = rig.b.chest * 3,
+    hb = rig.b.hips * 3,
+    hip = {
+      lat,
+      front: unit(cross(lat, [G.p[ch] - G.p[hb], G.p[ch + 1] - G.p[hb + 1], G.p[ch + 2] - G.p[hb + 2]])),
+      sd,
+      want,
+      lo: -1,
+      hi: 1.85,
+      soft: K.t < 0.4,
+    };
+  // the sole: spider: on the ball, the heel up; climber: toes on the edge and into the rock, or the ball pressed flat against it. The toes
+  // point the way the knee does, turned toward the rock by as much as an ankle turns (the inside edge of a turned-out foot): never a
+  // foot that looks at the rock while its knee looks away (tests/climb/knees.mjs, ankle)
   const flat = spider ? 0 : smooth((hn[1] - 0.3) / 0.4),
+    h0 = [G.p[chain[0] * 3], G.p[chain[0] * 3 + 1], G.p[chain[0] * 3 + 2]],
+    u = unit([p[0] - h0[0], p[1] - h0[1], p[2] - h0[2]]),
+    jut = M.joint && !snap ? sub3(M.joint, u) : null,
+    kn = jut && Math.hypot(...jut) > 0.03 && [h0[0] + M.joint[0], h0[1] + M.joint[1], h0[2] + M.joint[2]];
+  let toe;
+  if (kn) {
+    const sh = unit([p[0] - kn[0], p[1] - kn[1], p[2] - kn[2]]),
+      k = unit(sub3(unit(jut), sh)),
+      w = unit(sub3([-n[0], -n[1], -n[2]], sh)),
+      a = Math.atan2(dot(cross(k, w), sh), dot(k, w)),
+      by = -clamp(a, -0.5, 0.5),
+      c = Math.cos(by),
+      si = Math.sin(by),
+      ks = cross(sh, k);
+    toe = unit(
+      mix(
+        mix(k, c, ks, si, k, 0),
+        1,
+        sh,
+        spider ? 0.25 + 0.3 * air : -0.4 * smooth((dot(hn, n) - 0.3) / 0.4) + 0.6 * air,
+        n,
+        0,
+      ),
+    ); // a climber stands with the heel down, the toes up the rock he faces (not on a wall beside him); the foot points when it lifts
+    if (flat > 0) toe = unit(mix(toe, 1 - flat, unit(sub3(toe, hn)), flat, n, 0));
+  } else
     toe = unit(
       spider
         ? mix(f, 0.8, l, sd * 0.62, n, -0.5 - 0.2 * run + 0.25 * air)
@@ -539,6 +651,7 @@ function leg(A, K, m, s, l, f, n, snap, dt, run) {
     M,
     dt,
     snap,
+    hip,
   );
   setWorld(rig, O, G, k, M.q);
 }

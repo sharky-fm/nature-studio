@@ -1,6 +1,7 @@
 // The room of the cabin in the default look: boards with battens over their joints, a door, windows with bars, a shingled
 // roof on rafters the trunk comes out of. Limbs that go through a wall or the roof have a hole sawn for them and a collar of
 // canvas round them; door and windows are put where no limb is. Called by js/design/build.js; decoration only, like everything there.
+import { cabinSize, porchDoor } from '../treehouse/roost.js';
 import * as THREE from 'three';
 import { CORD, WOOD } from '../render/build-materials.js';
 import { sawn, timber } from './build-clear.js';
@@ -18,8 +19,7 @@ const WALL = [1.12, 1.12, 1.08],
 // Move mode goes through it. Where it is is left in ev.room for js/move/blockers.js, so that the opening one sees is the one one walks through.
 // way: the limbs and trunks in the room's metres.
 export function room({ T, R, C, panes, p, ev }, frame, trunk, land, way) {
-  const W = Math.min(2.4, p.w - 0.4),
-    L = Math.min(3, p.l - 0.4),
+  const { W, L } = cabinSize(p.w, p.l, p.timber),
     H = 2.2,
     x = W / 2,
     z = L / 2;
@@ -65,7 +65,12 @@ export function room({ T, R, C, panes, p, ev }, frame, trunk, land, way) {
     set = (t) => {
       if (t) Object.assign(t.s, { hole: t.hole, door: t.open ? 'open' : 'shut' });
     };
-  for (const g of land)
+  if (p.timber) {
+    const d = porchDoor(p.w, p.l);
+    set({ s: sides[d.side], open: true, hole: [d.u, 1.025, d.w, 2] });
+    for (const s of sides) s.win = [Math.min(2.3, s.l - 0.45), 1.08];
+  }
+  for (const g of p.timber ? [] : land)
     for (const s of sides) {
       const k = g.d.dot(s.out);
       if (k < 0.05 || s.door) continue;
@@ -104,7 +109,20 @@ export function room({ T, R, C, panes, p, ev }, frame, trunk, land, way) {
         );
       s.hole = t && t.free > 0.02 ? t.hole : null;
     }
-  for (const s of sides) wall({ T, R, C, panes, frame, way }, s, H);
+  for (const s of sides)
+    wall(
+      {
+        T,
+        R,
+        C,
+        panes,
+        frame,
+        way,
+        stain: p.timber === 'cedar' ? [1.34, 0.88, 0.59] : p.timber === 'pine' ? [1.42, 1.44, 1.28] : WALL,
+      },
+      s,
+      H,
+    );
   for (const [sx, sz] of [
     [-1, -1],
     [1, -1],
@@ -115,7 +133,27 @@ export function room({ T, R, C, panes, p, ev }, frame, trunk, land, way) {
     T.old = 0.25;
     timber(T, way, V(sx * x, FLOOR, sz * z), V(sx * x, H + 0.02, sz * z), 0.1, 0.1, { up: V(0, 0, 1) });
   }
-  roof({ T, R, C, frame, way }, W, L, H, trunk);
+  if (p.timber) {
+    T.frame.copy(frame);
+    for (const side of [-1, 1]) {
+      // Copper-capped porch lights on the entry corner posts. Batched with the room.
+      const z0 = side * z,
+        x0 = x + 0.19;
+      if (way.dist(x0, 1.7, z0) < 0.18) continue;
+      const rim = [0.34, 0.28, 0.22];
+      T.old = 0;
+      T.tint = rim;
+      T.beam(V(x, 1.98, z0), V(x0 + 0.08, 1.98, z0), 0.045, 0.05);
+      T.beam(V(x0, 1.98, z0), V(x0, 1.91, z0), 0.028, 0.028);
+      for (const y of [1.56, 1.9]) T.beam(V(x0, y - 0.024, z0), V(x0, y + 0.024, z0), 0.25, 0.25);
+      T.tint = [5, 3.1, 0.75];
+      T.beam(V(x0, 1.57, z0), V(x0, 1.89, z0), 0.18, 0.18);
+      T.tint = rim;
+      for (const dx of [-0.095, 0.095])
+        for (const dz of [-0.095, 0.095]) T.beam(V(x0 + dx, 1.57, z0 + dz), V(x0 + dx, 1.89, z0 + dz), 0.018, 0.018);
+    }
+  }
+  if (!ev?.cutaway) roof({ T, R, C, frame, way, lantern: !!p.timber }, W, L, H, trunk);
 }
 // boards in a plane with limbs sawn out: M puts the plane's metres (y out of it, z along the boards) into the room's
 function plane(T, frame, way, M, box) {
@@ -263,7 +301,7 @@ function wall(k, s, H) {
       u1 = u0 + bw,
       m = (u0 + u1) / 2,
       w = bw - 0.002;
-    T.vary(WALL, 0.16);
+    T.vary(k.stain, 0.16);
     T.old = clamp(0.55 + (T.R() - 0.5) * 0.35, 0, 1);
     if (u1 <= a || u0 >= b) up(m, FLOOR, H, w, 0.024, 0, skin);
     else {
@@ -273,7 +311,7 @@ function wall(k, s, H) {
       if (u1 > b) up((b + u1) / 2, lo, hi, u1 - b, 0.024, 0, skin);
     }
     if (!i) continue;
-    T.vary(WALL, 0.12); // the batten over the joint
+    T.vary(k.stain, 0.12); // the batten over the joint
     if (u0 < a - 0.08 || u0 > b + 0.08) up(u0, FLOOR + 0.1, H - 0.09, 0.042, 0.016, 0.02, skin);
     else {
       up(u0, hi + 0.08, H - 0.09, 0.042, 0.016, 0.02, skin);
@@ -460,7 +498,7 @@ function roof(k, W, L, H, trunk) {
           if (d0 < free + 0.04) continue;
           if (d < free) e.lerp(q, Math.min(0.7, (free - d) / Math.max(0.05, d0 - d)));
         } // cut short at the trunk
-        T.vary([0.66, 0.63, 0.6], 0.24);
+        T.vary(k.lantern ? [0.38, 0.65, 0.59] : [0.66, 0.63, 0.6], 0.24);
         T.old = clamp(0.72 + (T.R() - 0.5) * 0.4, 0, 1);
         const long = e.distanceTo(q),
           top = lerp(0.86, 1, T.R()),

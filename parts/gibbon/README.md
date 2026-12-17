@@ -33,7 +33,7 @@ Take it with you, without the rest of Nature Studio (37 files, 2.3 MB, three.js 
 | `js/move/gibbon-size.js` | how big he is, and how far apart holds may be | nothing |
 | `js/anim/gibbon-body.js` | the pose: where every bone is, worked out from the hold he is on. Not recorded | no three.js |
 | `js/anim/gibbon.js` | puts pose and picture together; also draws other players and recorded runs | three.js |
-| `js/anim/gibbon-sink.js` | the skin and the fur (the same skin drawn up to 14 times, a little farther out each time) | three.js r170 |
+| `js/anim/gibbon-sink.js` | the skin and the fur (the same skin drawn up to 14 times, a little farther out each time) | three.js r187 |
 
 **Only the movement:** take `host.js`, the first four files and what they import. They run in plain node.
 **Another animal on the same movement:** read `host.body.gib` (which hand holds what, which way is up) and pose your own model.
@@ -43,7 +43,7 @@ Take it with you, without the rest of Nature Studio (37 files, 2.3 MB, three.js 
 - The search for the next hold makes no new objects, so it leaves nothing to clean up in the middle of a swing.
 - The fur may cost at most 0.6 ms of a GTX 980 at the distance of the chase camera (`tests/gibbon-studio.mjs --cost` measures it).
   On a phone it has 5 layers instead of 14.
-- The fur changes three.js's own shaders. With a three.js other than r170, look at the fur first when something is off.
+- The fur changes three.js's own shaders. With a three.js other than r187, look at the fur first when something is off.
 - If the model cannot be loaded, the app falls back to a simple figure that is not part of this copy.
 - How real gibbons move, and the studies behind the numbers: `swarm/gibbon/CONTRACT.md` in the repository, and `CREDITS.md`.
 - He was made by script for this project (`tools/anim/gibbon/`): no bought model, no recorded animation.

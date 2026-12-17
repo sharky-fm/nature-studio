@@ -1,5 +1,7 @@
 // What Move mode tells the person when something happens: one line per event of js/move/events.js that is worth words.
 import { MOVE_NAMES } from '../parkour.js';
+import { CLASSIC } from '../ui/flags.js';
+const moveName = CLASSIC.value ? (m) => MOVE_NAMES[m] || m : (await import('./combo.js')).moveName; // ?classic=1 says the family, and does not load the combo
 
 const HINTS = {
   vault: ['Run at it to vault, or ⤒ Jump', 1800],
@@ -12,7 +14,7 @@ const HINTS = {
 // event → [html, milliseconds] or nothing
 export function messageFor(e) {
   if (e.type === 'move')
-    return [`${MOVE_NAMES[e.m] || e.m} +${e.pts}${e.chain > 1 ? ` · chain ×${e.chain}` : ''}`, 1300];
+    return [`${moveName(e.m, e.style)} +${e.pts}${e.chain > 1 ? ` · chain ×${e.chain}` : ''}`, 1300];
   if (e.type === 'land' && e.how === 'hard')
     return [`Hard landing (≈ ${e.drop.toFixed(1)} m drop): tap C / ▼ just before landing to roll`, 2400];
   if (e.type === 'grab' && e.what === 'rope')
@@ -20,6 +22,9 @@ export function messageFor(e) {
       '🪢 On the rope: hold 🔁 Pump (Space) through the bottom of each pass, ✋ Let go (E) on the way up to fly',
       3200,
     ];
+  if (e.type === 'grab' && e.what === 'zip')
+    return ['On the zip line: the stick back brakes, C tucks for speed, Jump or Grab lets go', 3200];
+  if (e.type === 'circus') return [e.text, e.ms || 1800]; // js/move/circus.js
   if (e.type === 'tire' && e.on) return ['Your arms are giving out: a ledge, a better hold, or C to let go', 2600];
   if (e.type === 'hint')
     return e.key === 'rope'

@@ -21,7 +21,16 @@ export class Pad {
     this.input = { x: 0, y: 0, run: false, pump: false, crouch: false, web: false };
     this.keys = new Set();
     this.stick = { x: 0, y: 0 }; // held
-    this.pressed = { jump: false, action: false, crouch: false, jumpEnd: false }; // tapped since the last tick; jumpEnd: the jump button was let go
+    this.pressed = {
+      jump: false,
+      action: false,
+      crouch: false,
+      jumpEnd: false,
+      trick: 0,
+      skydive: false,
+      suit: false,
+      wind: 0,
+    }; // tapped since the last tick; jumpEnd: the jump button was let go
   }
   wish() {
     // → a horizontal wish vector in world space (camera-relative): { v, mag, x, y, run }
@@ -71,6 +80,10 @@ export class Pad {
     w.jump = P.jump;
     w.action = P.action;
     w.crouchTap = P.crouch;
+    w.trick = P.trick || 0;
+    w.skydive = !!P.skydive;
+    w.suit = !!P.suit; // X: the wingsuit (js/move/wingsuit.js)
+    w.wind = P.wind || 0; // the wind tunnel, a step weaker or stronger
     w.crouch = !!(this.input.crouch || this.keys.has('c'));
     w.pump = this.input.pump || this.keys.has(' ') || this.keys.has('q');
     w.blade = !!this.blade; // rollerblades are on (js/move/blade-mode.js)
@@ -98,7 +111,8 @@ export class Pad {
       w.eye = this.eye(); // squirrel mode reads the stick against the whole picture (js/move/squirrel.js)
       w.dash = this.keys.has('shift');
     }
-    P.jump = P.action = P.crouch = P.jumpEnd = false;
+    P.jump = P.action = P.crouch = P.jumpEnd = P.skydive = P.suit = false;
+    P.trick = P.wind = 0;
     return w;
   }
   // W (or the up arrow) goes down at time t (s, the rules' clock: the same keys give the same run); twice quickly = jog for as long as it is held

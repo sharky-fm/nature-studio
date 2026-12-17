@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { ctx } from '../ctx.js';
 import { CLASSIC } from './flags.js';
-import { addShaderHook, injectAfter } from '../render/hooks.js';
+import { patchShader, addShaderHook, injectAfter } from '../render/hooks.js';
 
 export const LAYER = { design: 1, play: 2, idle: 30, label: 31 }; // 30: not drawn just now, but a tap still finds it; 31: label anchors, seen by the tap ray and never drawn (js/ui/labels.js)
 const NEAR_ONLY = new Map([
@@ -65,10 +65,10 @@ function readyMaterial(m) {
       injectAfter(s, 'vertex', 'common', 'varying float vFar;');
       injectAfter(s, 'vertex', 'project_vertex', 'vFar = length(mvPosition.xyz);');
       injectAfter(s, 'fragment', 'common', 'varying float vFar; uniform float uFade;');
-      s.fragmentShader = s.fragmentShader.replace(
+      s.fragmentShader = patchShader(s.fragmentShader, [
         '#include <opaque_fragment>',
         'diffuseColor.a *= 1.0 - smoothstep(uFade * 0.5, uFade, vFar);\n#include <opaque_fragment>',
-      );
+      ]);
     });
   }
   if (!m.isShaderMaterial)
