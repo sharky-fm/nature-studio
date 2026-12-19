@@ -62,7 +62,9 @@ const S = {
   off: new THREE.Vector3(), // the eyes from the body, smoothed
   fresh: true, // the next frame puts the head on the eyes at once (start, warp, a change of body)
   headOk: false,
-  placedFor: null, // the XR frame whose eye cameras have the room on them
+  views: [], // this frame's eyes in the room (Matrix4, from the viewer pose): placeEyes puts the room on them
+  frame: null, // the last XR frame step() saw
+  count: { steps: 0, placed: 0, unplaced: 0, sameFrame: 0 }, // for js/xr/device-log.js
   target: null, // the session's picture
   blink: 0, // the dark edge after a step of the turn
   edgeNow: 0,
@@ -208,7 +210,8 @@ function end() {
     K = S.keep;
   S.on = S.hands.on = false;
   S.session = null;
-  S.target = S.placedFor = null;
+  S.target = S.frame = null;
+  S.views.length = 0;
   loopOnXR(null);
   r.render = K.render;
   r.xr.cameraAutoUpdate = K.auto;
@@ -373,12 +376,19 @@ function step(dt) {
     space = r.xr.getReferenceSpace(),
     pose = f && space ? f.getViewerPose(space) : null;
   S.headOk = !!pose;
+  S.count.steps++;
+  if (f && f === S.frame) S.count.sameFrame++;
+  S.frame = f;
   if (ctx.terrainMesh !== S.groundOf) {
     fine(S.ground); // another place
     S.groundOf = ctx.terrainMesh;
     S.ground = coarse(S.groundOf) ? S.groundOf : null;
   }
   if (!pose) return;
+  // the eyes as the headset gives them, kept apart from three.js's eye cameras: placeEyes sets those from these every time
+  const vs = pose.views;
+  S.views.length = vs.length;
+  for (let i = 0; i < vs.length; i++) (S.views[i] ||= new THREE.Matrix4()).fromArray(vs[i].transform.matrix);
   const p = pose.transform.position,
     o = pose.transform.orientation,
     rig = S.rig,
@@ -480,18 +490,27 @@ function eyeTarget(m, dt) {
   return S.eye.copy(v.pos).add(S.off);
 }
 
-// once per frame of the headset, right before it is drawn: the room onto the eye cameras three.js made from the headset
+// right before a picture of the headset is drawn: the room onto the eye cameras three.js made from the headset. Set from this
+// frame's own eyes (S.views) every time, never multiplied onto what the cameras hold: on the Quest 2 (2026-12-19, its browser
+// draws through a WebXR projection layer) a once-per-frame multiply onto three.js's cameras left the eyes at the room's own
+// origin, under the ground, while the stand-in headset was fine.
 function placeEyes() {
-  const r = ctx.renderer,
-    f = r.xr.getFrame();
-  if (!f || f === S.placedFor || !S.headOk) return;
-  S.placedFor = f;
-  const X = r.xr.getCamera(),
-    M = S.room.matrixWorld;
-  for (const c of [X, ...X.cameras]) {
-    c.matrix.premultiply(M);
+  const X = ctx.renderer.xr.getCamera(),
+    C = X.cameras,
+    V = S.views;
+  if (!S.headOk || !V.length || !C.length) {
+    S.count.unplaced++;
+    return;
+  }
+  const M = S.room.matrixWorld;
+  for (let i = 0; i < C.length; i++) {
+    const c = C[i];
+    c.matrix.multiplyMatrices(M, V[Math.min(i, V.length - 1)]);
     c.matrix.decompose(c.position, c.quaternion, c.scale);
   }
+  X.matrix.copy(C[0].matrix); // as three.js does: the camera of both eyes stands where the first one does
+  X.matrix.decompose(X.position, X.quaternion, X.scale);
+  S.count.placed++;
 }
 
 // ---------------------------------------------------------------- for the console and the tests (ctx.vr)

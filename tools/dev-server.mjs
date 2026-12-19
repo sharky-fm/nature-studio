@@ -1,10 +1,19 @@
 // Local dev server for Nature Studio (serves this repo + local Tree Finder data). Zero dependencies.
-// Usage: node tools/dev-server.mjs [port] [--lan]
+// Usage: node tools/dev-server.mjs [port] [--lan] [--https] [--log]
 //
 //   port         default: the PORT environment variable, or 8799
 //   --lan        listen on every network interface instead of 127.0.0.1 only, so a phone on the same
 //                network can open the app. OFF by default. Windows asks about the firewall the first
 //                time; that answer is yours. Stop the server when the phone test is done.
+//   --https      serve https instead of http, with a certificate made on this PC (a headset's browser only
+//                starts VR on a secure page, and a plain http:// address on the home network is not one).
+//                The certificate is key.pem + cert.pem in NS_HTTPS_DIR (default: .nature-studio/https in
+//                your home folder), never in the repo; when they are missing the server prints the one
+//                openssl line that makes them. The browser warns once that it does not know the
+//                certificate ("not private"): Advanced, then go on to the address.
+//   --log        a page opened with ?log=1 (js/xr/device-log.js) sends its errors and, in VR, where the view is, to
+//                POST /webapps/nature-studio/api/log; this server prints each line (at most 8 KB) and keeps nothing.
+//                For what only a real headset does. Without --log that address answers 404.
 //   NS_TF_DATA   environment variable: the Tree Finder data folder (the one that holds <site>/park.json).
 //                When set it is used as given; when not set the server looks in the repo (tree-finder/data) and next to it
 //                (../tree-finder/data, then ../tree-finder-work/app/web/data), which only works for a
@@ -26,6 +35,8 @@
 // Every response carries Cache-Control: no-cache (the browser asks again on every load) and a Content-Length.
 // Text-like files of 1 KB or more are sent gzip-compressed when the browser accepts gzip.
 import { createServer } from 'node:http';
+import { createServer as createHttpsServer } from 'node:https';
+import { homedir } from 'node:os';
 import {
   readFileSync,
   existsSync,
@@ -47,9 +58,11 @@ const ROOT = resolve(HERE, '..');
 // ---------------------------------------------------------------- command line and environment
 const ARGS = process.argv.slice(2);
 const FLAGS = ARGS.filter((a) => a.startsWith('--'));
-const UNKNOWN = FLAGS.find((a) => a !== '--lan');
+const UNKNOWN = FLAGS.find((a) => !['--lan', '--https', '--log'].includes(a));
 if (UNKNOWN) {
-  console.error(`dev-server: unknown option ${UNKNOWN}\nUsage: node tools/dev-server.mjs [port] [--lan]`);
+  console.error(
+    `dev-server: unknown option ${UNKNOWN}\nUsage: node tools/dev-server.mjs [port] [--lan] [--https] [--log]`,
+  );
   process.exit(2);
 }
 // Private phone preview behind Tailscale Serve. Serve only the game assets and the ski hill.
@@ -57,6 +70,23 @@ const treehouseOnly = process.env.NS_TREEHOUSE_ONLY === '1';
 const LAN = !treehouseOnly && FLAGS.includes('--lan');
 const HOST = LAN ? '0.0.0.0' : '127.0.0.1';
 const PORT = Number(ARGS.find((a) => !a.startsWith('--')) || process.env.PORT || 8799);
+const HTTPS = FLAGS.includes('--https');
+const SCHEME = HTTPS ? 'https' : 'http';
+const LOG = FLAGS.includes('--log');
+const LOG_PATH = '/webapps/nature-studio/api/log';
+// the certificate for --https: made on this PC, kept out of the repo
+function tlsFiles() {
+  const dir = resolve(process.env.NS_HTTPS_DIR || join(homedir(), '.nature-studio', 'https'));
+  const key = join(dir, 'key.pem'),
+    cert = join(dir, 'cert.pem');
+  if (existsSync(key) && existsSync(cert)) return { key: readFileSync(key), cert: readFileSync(cert) };
+  console.error(
+    `dev-server: --https needs key.pem and cert.pem in ${dir}. Make them once (put your PC's network address after IP:):\n` +
+      `  mkdir -p "${dir}" && openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=Nature Studio on this PC" ` +
+      `-addext "subjectAltName=IP:127.0.0.1,IP:<your PC's address>" -keyout "${key}" -out "${cert}"`,
+  );
+  process.exit(2);
+}
 
 const TF_DATA_CANDS = [
   resolve(ROOT, 'tree-finder', 'data'), // the public copy has it in itself (tools/public-copy.mjs)
@@ -297,7 +327,8 @@ function saveTape(req, res) {
   const host = ownHost(req);
   if (!host) return refuse(403, `the Host header must be localhost:${PORT} or 127.0.0.1:${PORT}`);
   const origin = req.headers.origin;
-  if (origin !== undefined && origin !== `http://${host}`) return refuse(403, 'the request comes from another origin');
+  if (origin !== undefined && origin !== `${SCHEME}://${host}`)
+    return refuse(403, 'the request comes from another origin');
   const site = req.headers['sec-fetch-site'];
   if (site !== undefined && site !== 'same-origin') return refuse(403, 'the request comes from another site');
   if (
@@ -397,6 +428,7 @@ function handle(req, res) {
     if (/%(?:2e|2f|5c|25)/i.test(p)) return notFound(res, p);
   }
   if (p === TAPE_PATH) return saveTape(req, res);
+  if (LOG && p === LOG_PATH && req.method === 'POST') return printLog(req, res);
   if (p === ROOM_PATH && req.method === 'GET')
     return send(res, mayPlay(req) ? 200 : 403, JSON.stringify({ rooms: mayPlay(req) }), {
       'Content-Type': MIME['.json'],
@@ -426,7 +458,25 @@ function handle(req, res) {
   serveFile(req, res, found.file);
 }
 
-const server = createServer((req, res) => {
+// --log: one line from a page's js/xr/device-log.js, printed and not kept
+function printLog(req, res) {
+  let body = '',
+    big = false;
+  req.setEncoding('utf8');
+  req.on('data', (d) => {
+    if (body.length + d.length > 8192) big = true;
+    else body += d;
+  });
+  req.on('end', () => {
+    const who = String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+    console.log(
+      `[device ${who} ${new Date().toISOString().slice(11, 19)}] ${body.replace(/[\x00-\x08\x0b-\x1f]/g, ' ')}${big ? ' …(cut)' : ''}`,
+    );
+    send(res, 204, '');
+  });
+}
+
+const server = (HTTPS ? (fn) => createHttpsServer(tlsFiles(), fn) : createServer)((req, res) => {
   try {
     handle(req, res);
   } catch (e) {
@@ -440,7 +490,7 @@ const server = createServer((req, res) => {
 function mayPlay(req) {
   const h = ownHost(req),
     o = req.headers.origin;
-  return isLoopback(req.socket.remoteAddress) && !!h && (o === undefined || o === `http://${h}`);
+  return isLoopback(req.socket.remoteAddress) && !!h && (o === undefined || o === `${SCHEME}://${h}`);
 }
 if (!treehouseOnly) serveRooms(server, ROOM_PATH, mayPlay);
 server.on('error', (e) => {
@@ -449,7 +499,7 @@ server.on('error', (e) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Nature Studio dev server: http://127.0.0.1:${PORT}/webapps/nature-studio/`);
+  console.log(`Nature Studio dev server: ${SCHEME}://127.0.0.1:${PORT}/webapps/nature-studio/`);
   console.log(
     `Tree Finder data: ${TF_DATA || (TF_DATA_ENV ? `(not found: NS_TF_DATA names ${TF_DATA_ENV}, which is not a folder)` : '(not found)')}`,
   );

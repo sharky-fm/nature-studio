@@ -87,6 +87,7 @@ export async function boot() {
   initNavHud();
   initKeys();
   if (!CLASSIC.value) NEW.TOGETHER.initTogether();
+  if (new URLSearchParams(location.search).has('log')) import('./xr/device-log.js'); // a headset's errors to the dev server (--log)
   if (!CLASSIC.value && navigator.xr && !ctx.SHOT) import('./xr/vr.js').then((x) => x.initVR()); // a headset: the VR button (docs/vr.md)
   if (Q.has('clean')) document.body.classList.add('clean'); // UI hidden (thumbnails)
   renderPalette();

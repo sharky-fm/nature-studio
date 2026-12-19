@@ -93,6 +93,32 @@ export class Instrument {
     b.loopEnd = seconds - 0.2;
     return b;
   }
+  pinkNoise(seconds) {
+    // as much in each octave as in the next (Paul Kellet's three poles): the stuff wind is made of; loops without a click
+    const sr = this.ac.sampleRate,
+      n = Math.floor(seconds * sr),
+      b = this.ac.createBuffer(2, n, sr);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c);
+      let b0 = 0,
+        b1 = 0,
+        b2 = 0;
+      for (let i = 0; i < n; i++) {
+        const x = Math.random() * 2 - 1;
+        b0 = 0.99765 * b0 + x * 0.099046;
+        b1 = 0.963 * b1 + x * 0.2965164;
+        b2 = 0.57 * b2 + x * 1.0526913;
+        d[i] = (b0 + b1 + b2 + x * 0.1848) * 0.11;
+      }
+      const f = Math.floor(sr * 0.2);
+      for (let i = 0; i < f; i++) {
+        const k = i / f;
+        d[i] = d[i] * k + d[n - f + i] * (1 - k);
+      }
+    }
+    b.loopEnd = seconds - 0.2;
+    return b;
+  }
   woods() {
     // how a wood answers: a short, soft, dark tail with a few early echoes off the trunks
     const sr = this.ac.sampleRate,
@@ -244,11 +270,15 @@ export class Instrument {
       t += (T / n) * rnd(0.7, 1.3) * (1.25 - 0.5 * u);
     }
   }
-  // ---------------- the wood: low air, the crowns far off, the leaves right above, and water. How much of each is told by
-  // around(); the gusts come and go by themselves.
+  // ---------------- the wood: the wind itself, the crowns far off, the leaves right above, and water. How much of each is
+  // told by around(); the gusts come and go by themselves (breathe), the air past the ears goes with speed (rush).
+  // The wind is made the way it sounds outdoors (after Andy Farnell, Designing Sound): pink noise through two broad bands
+  // that slide up as a gust grows and wander a little on their own, so it never sits on one note; in a strong gust in the
+  // open a thin whistle over it; and under the leaves the wind is mostly heard as leaves.
   ambience() {
     const A = (this.amb = { gain: this.gain(0) });
     A.gain.connect(this.out);
+    this.pink ||= this.pinkNoise(10);
     const add = (buffer, chain, v) => {
       const s = this.loop(buffer),
         g = this.gain(v);
@@ -260,16 +290,49 @@ export class Instrument {
       x.connect(g).connect(A.gain);
       return g;
     };
-    A.low = add(this.brown, [this.filter('highpass', 70, 0.5), this.filter('lowpass', 260, 0.5)], 0.02);
-    A.leaf = add(this.hiss, [this.filter('highpass', 1300, 0.5), this.filter('lowpass', 4200, 0.4)], 0.0);
+    A.low = add(this.brown, [this.filter('highpass', 50, 0.5), this.filter('lowpass', 200, 0.5)], 0.01); // the ground's hum
+    A.b1 = this.filter('bandpass', 300, 1.3);
+    A.b2 = this.filter('bandpass', 650, 2.2);
+    A.body = add(this.pink, [A.b1], 0.0);
+    A.body2 = add(this.pink, [A.b2], 0.0);
+    A.tone = this.filter('bandpass', 1100, 16);
+    A.whistle = add(this.pink, [A.tone], 0.0);
+    A.leaf = add(this.leaves(13, true), [this.filter('highpass', 900, 0.5), this.filter('lowpass', 5500, 0.5)], 0.0);
     A.near = add(this.leaves(), [this.filter('bandpass', 4300, 0.55)], 0.0);
-    A.air = add(this.brown, [this.filter('bandpass', 520, 0.6)], 0.0); // past the ears, with speed
+    // past the ears, with speed: darker and steadier slow, brighter and beaten by the head's own wake fast (rush)
+    A.cut = this.filter('lowpass', 400, 0.6);
+    A.buffet = this.gain(1);
+    A.air = add(this.pink, [A.cut, A.buffet], 0.0);
+    const lfo = this.ac.createOscillator(),
+      lfo2 = this.ac.createOscillator();
+    A.beat = this.gain(0);
+    lfo.frequency.value = 6.3;
+    lfo2.frequency.value = 2.3;
+    lfo.connect(A.beat);
+    lfo2.connect(A.beat);
+    A.beat.connect(A.buffet.gain);
+    A.beatRate = lfo.frequency;
+    lfo.start();
+    lfo2.start();
     A.slide = add(this.hiss, [this.filter('bandpass', 1500, 0.7)], 0.0);
     this.gust = 0.4;
+    this.drift = 0;
+    this.puff = 0;
     this.wood = { leaves: 0.6, over: 0.6, water: 0, pan: 0 };
   }
-  // leaves that touch each other: noise that flutters, both ears on their own
-  leaves(seconds = 11) {
+  // the air past the ears at a speed v (m/s): heard from a fast run on, a roar at a fall's speed
+  rush(v) {
+    const A = this.amb;
+    if (!A) return;
+    const k = clamp((v - 4.5) / 14, 0, 1),
+      now = this.ac.currentTime;
+    A.air.gain.setTargetAtTime(0.24 * k ** 1.3, now, 0.12);
+    A.cut.frequency.setTargetAtTime(350 + 2600 * k, now, 0.15);
+    A.beat.gain.setTargetAtTime(0.06 + 0.22 * k, now, 0.2);
+    A.beatRate.setTargetAtTime(5 + 7 * k, now, 0.3);
+  }
+  // leaves that touch each other: noise that flutters, both ears on their own; quick = many small ones far off
+  leaves(seconds = 11, quick = false) {
     const sr = this.ac.sampleRate,
       n = Math.floor(seconds * sr),
       b = this.ac.createBuffer(2, n, sr);
@@ -281,11 +344,11 @@ export class Instrument {
         slow = 0.5;
       for (let i = 0; i < n; i++) {
         if (left-- <= 0) {
-          left = sr * rnd(0.012, 0.07);
-          slow += (Math.random() - slow) * 0.06;
+          left = sr * (quick ? rnd(0.004, 0.025) : rnd(0.012, 0.07));
+          slow += (Math.random() - slow) * (quick ? 0.02 : 0.06);
           goal = Math.random() ** 2 * (0.4 + slow);
         }
-        env += (goal - env) * 0.0025;
+        env += (goal - env) * (quick ? 0.008 : 0.0025);
         d[i] = (Math.random() * 2 - 1) * env * 1.5;
       }
       const f = Math.floor(sr * 0.2);
@@ -330,18 +393,32 @@ export class Instrument {
     const A = this.amb;
     if (!A) return;
     const W = this.wood;
+    // a slow swell, a drift that is never the same twice, and now and then a puff that comes up fast and dies away slowly
+    this.drift = clamp(this.drift * 0.97 + (Math.random() - 0.5) * 0.09, -0.3, 0.3);
+    if (Math.random() < 0.025) this.puff = Math.max(this.puff, rnd(0.2, 0.45));
+    else this.puff *= 0.9;
     const g = (this.gust = clamp(
-        0.42 +
-          0.3 * Math.sin(t * 0.21) +
-          0.24 * Math.sin(t * 0.077 + 2) +
-          0.12 * Math.sin(t * 0.53 + 1) +
-          0.1 * Math.sin(t * 0.031),
+        0.38 +
+          0.26 * Math.sin(t * 0.21) +
+          0.2 * Math.sin(t * 0.077 + 2) +
+          0.1 * Math.sin(t * 0.53 + 1) +
+          0.08 * Math.sin(t * 0.031) +
+          this.drift +
+          this.puff,
         0.03,
         1,
       )),
-      now = this.ac.currentTime;
-    A.low.gain.setTargetAtTime(0.01 + 0.028 * g * (1.15 - 0.4 * W.leaves), now, 1.2); // in the open one hears the air itself
-    A.leaf.gain.setTargetAtTime((0.004 + 0.05 * g * g) * W.leaves, now, 0.9);
+      now = this.ac.currentTime,
+      open = 1 - 0.65 * W.leaves, // under closed crowns the wind itself is heard less, its leaves more
+      sway = 1 + 0.12 * Math.sin(t * 0.9) + 0.06 * Math.sin(t * 2.3 + 1);
+    A.low.gain.setTargetAtTime(0.006 + 0.012 * g * open, now, 1.2);
+    A.body.gain.setTargetAtTime((0.012 + 0.13 * g ** 1.6) * open, now, 0.7);
+    A.body2.gain.setTargetAtTime(0.085 * Math.max(0, g - 0.25) ** 1.5 * open, now, 0.6);
+    A.b1.frequency.setTargetAtTime((200 + 420 * g) * sway, now, 0.8);
+    A.b2.frequency.setTargetAtTime((480 + 900 * g) * (2 - sway), now, 0.7);
+    A.whistle.gain.setTargetAtTime(0.05 * Math.max(0, g - 0.6) ** 1.4 * (1 - 0.8 * W.leaves), now, 0.5);
+    A.tone.frequency.setTargetAtTime((800 + 700 * g) * sway, now, 0.6);
+    A.leaf.gain.setTargetAtTime((0.006 + 0.07 * g * g) * W.leaves, now, 0.9);
     A.near.gain.setTargetAtTime(0.13 * Math.max(0, g - 0.3) ** 1.3 * W.over, now, 0.6);
   }
   // ---------------- birds: whistles with a bend and a breath of vibrato, far off, mostly heard through the wood
@@ -836,7 +913,7 @@ function frame(dt, t) {
   if (!listening) watch(m, b);
   const v = b.state === 'swing' ? b.swing?.sim?.live?.speed || 0 : Math.hypot(b.vel.x, b.vel.y, b.vel.z);
   for (const f of extras) f(I, c, dt);
-  I.amb.air.gain.setTargetAtTime(0.2 * clamp((v - 4.5) / 8, 0, 1) ** 1.4, now, 0.12);
+  I.rush(v);
   I.amb.slide.gain.setTargetAtTime(
     b.state === 'slide' ? 0.12 + 0.1 * clamp(v / 6, 0, 1) : 0,
     now,
